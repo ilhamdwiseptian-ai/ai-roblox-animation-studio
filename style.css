@@ -274,3 +274,15 @@ footer{font-size:9px}
 .live-subtitle{margin:12px 0 16px;padding:14px 16px;min-height:68px;border:1px solid rgba(145,133,255,.42);border-radius:14px;background:linear-gradient(135deg,rgba(30,35,64,.96),rgba(12,20,36,.96));box-shadow:0 10px 30px rgba(0,0,0,.2);text-align:center}
 .live-subtitle span{display:inline-block;margin-bottom:6px;color:#b7a8ff;font-size:.68rem;font-weight:800;letter-spacing:.14em}
 .live-subtitle p{margin:0;color:#fff;font-size:1rem;line-height:1.5;font-weight:650;text-shadow:0 2px 8px #0008}
+
+
+/* Grounded topic research and online sound library */
+.research-panel,.online-sfx{margin:14px 0;padding:14px;border:1px solid rgba(139,124,255,.32);border-radius:14px;background:rgba(28,39,62,.72)}
+.research-panel>b,.online-sfx>b{display:block;color:#c6baff;margin-bottom:8px}
+.research-panel p,.online-sfx p{line-height:1.55}
+#researchSources{display:grid;gap:7px;margin-top:10px}
+#researchSources a,.online-sfx-card a{color:#a99aff;text-decoration:underline;overflow-wrap:anywhere}
+.online-sfx-card{display:grid;gap:8px;padding:12px;margin-top:10px;border:1px solid rgba(150,165,200,.25);border-radius:12px;background:rgba(8,17,32,.55)}
+.online-sfx-card p{margin:0;font-size:.82rem;color:#b7c2d4}
+.online-sfx-card audio{width:100%;max-width:100%}
+.online-sfx-card button{width:100%}
