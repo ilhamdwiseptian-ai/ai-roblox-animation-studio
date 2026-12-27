@@ -915,6 +915,14 @@ $("play").onclick=()=>{
 $("stop").onclick=()=>{stop();stopSfx();stopSceneAmbience();if(preview3D.ready){makePreviewScene(0);renderPreview3D(0,0)}$("progressBar").style.width="0%";$("timeLabel").textContent="00:00 / "+fmt(duration)};
 
 
+// Theme changes invalidate the previous storyboard and preview, preventing old props from leaking into a new topic.
+$("theme")?.addEventListener("change",()=>{
+ scenes=[];timelineSelectedScene=0;renderScenes();draw(0);
+ $("sceneCount").textContent="Tema berubah · buat cerita baru";
+ $("projectStatus").textContent="Tema baru dipilih. Storyboard lama dibersihkan agar aset tidak tercampur.";
+ if(preview3D.ready){clearPreviewWorld();preview3D.lastIndex=-1;}
+});
+
 // V5.1: The primary Create button uses Gemini when the Worker is configured.
 // This prevents the old fixed 20-beat sample script from being mistaken for AI output.
 (function(){
