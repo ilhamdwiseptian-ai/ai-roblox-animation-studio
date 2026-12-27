@@ -162,7 +162,57 @@ function draw(t=0){
  ctx.font="11px system-ui";ctx.fillStyle="#fff";ctx.fillText((s.dialogue||s.action||"").replace(/^(Narator|Tokoh utama|Sahabat|Raka|Dina):\s*/i,"").slice(0,48),180,619);
 }
 function stop(){if(raf)cancelAnimationFrame(raf);raf=null;}
-$("play").onclick=()=>{if(!scenes.length)return alert("Generate scene dulu.");goTab("render");stop();let start=performance.now();let lastScene=-1;function frame(now){let t=(now-start)/1000;let sceneIndex=Math.min(scenes.length-1,Math.floor(t/(duration/scenes.length)));if(sceneIndex!==lastScene){lastScene=sceneIndex;playSfx(scenes[sceneIndex].sfx);}draw(t);$("progressBar").style.width=Math.min(100,t/duration*100)+"%";$("timeLabel").textContent=fmt(Math.min(t,duration))+" / "+fmt(duration);if(t<duration)raf=requestAnimationFrame(frame)}raf=requestAnimationFrame(frame)};
+let syncSpeechEnabled=true;
+function speakSceneAt(index){
+ if(!syncSpeechEnabled||!("speechSynthesis"in window))return;
+ speechSynthesis.cancel();const line=parseDialogue(scenes[index]?.dialogue||"");
+ if(!line.text)return;
+ const utter=new SpeechSynthesisUtterance(line.text);const nv=chosenVoice("narratorVoice",null),av=chosenVoice("actorVoice",nv);
+ utter.lang="id-ID";utter.voice=line.kind==="narrator"?nv:(av||nv);
+ utter.rate=Number($("speechRate")?.value||.96);utter.pitch=line.kind==="narrator"?.94:1.04;
+ speechSynthesis.speak(utter);
+}
+function animateSceneInteraction(t,index){
+ const s=scenes[index]||{},text=(s.title+" "+s.action).toLowerCase(),actors=preview3D.actors;
+ if(!actors.length)return;
+ const phase=(t%(duration/scenes.length))/(duration/scenes.length);
+ const walk=Math.sin(t*5)*.13,approach=Math.sin(phase*Math.PI);
+ actors.forEach((actor,i)=>{
+  const direction=i===0?1:-1,base=i===0?-2.1:2.1;
+  let x=base+direction*approach*.85;
+  if(/berjalan|perjalanan|lari|mengejar|melarikan|menuju|pergi|berangkat|menyeberang/.test(text))x=base+direction*phase*2.1;
+  if(/bertemu|berdialog|berbicara|menyerahkan|memberi|membantu|kerja sama|bersama|menolong/.test(text))x=(i===0?-.55:.55)+walk;
+  if(/menanam|menyiram|memeriksa|mengambil|memanen|memberi pakan|memungut|membuka|menemukan/.test(text))x=(i===0?-.9:.9)+walk;
+  if(/berlari|mengejar|melarikan|pertarungan|menyerang/.test(text))x+=Math.sin(t*10+i)*.35;
+  actor.position.x=x;actor.position.z=(i===0?1.1:-1.1)+Math.sin(t*2+i)*.22;
+  actor.position.y=Math.abs(Math.sin(t*5+i))*((/melompat|melompat|loncat/.test(text))?.38:.06);
+  actor.rotation.y=(i===0?-.18:.18)+Math.sin(t*2+i)*.2;
+  actor.rotation.z=/berbicara|menjelaskan|menunjuk|memperkenalkan/.test(text)?Math.sin(t*4+i)*.1:Math.sin(t*3+i)*.035;
+ });
+ // Bring the camera closer for conversations and follow action for travel.
+ const cam=preview3D.camera;
+ if(/berdialog|berbicara|bertemu|menjelaskan/.test(text)){cam.position.set(5.2,4.1,7.2);cam.lookAt(0,1.35,0);}
+ else if(/lari|mengejar|melarikan|perjalanan|berjalan/.test(text)){cam.position.set(7+Math.sin(t*1.4)*2,5.2,8+Math.cos(t)*1.8);cam.lookAt(0,1,0);}
+ else {cam.position.set(8+Math.sin(t*.5)*1.2,6.8,11+Math.cos(t*.4)*1.2);cam.lookAt(0,1,0);}
+}
+$("play").onclick=()=>{
+ if(!scenes.length)return alert("Generate scene dulu.");
+ if(!window.THREE)return alert("Three.js belum termuat. Periksa koneksi lalu refresh.");
+ goTab("render");stop();speechRun++;if("speechSynthesis"in window)speechSynthesis.cancel();
+ if(!setupPreview3D())return;
+ const host=$("scene3dPreview");if(host.clientWidth===0){setTimeout(()=>$("play").click(),250);return;}
+ const start=performance.now();let last=-1;
+ const frame=now=>{
+  const t=(now-start)/1000,index=Math.min(scenes.length-1,Math.floor(t/(duration/scenes.length)));
+  if(index!==last){last=index;makePreviewScene(index);playSfx(scenes[index].sfx);speakSceneAt(index);}
+  renderPreview3D(t,index);animateSceneInteraction(t,index);
+  $("progressBar").style.width=Math.min(100,t/duration*100)+"%";
+  $("timeLabel").textContent=fmt(Math.min(t,duration))+" / "+fmt(duration);
+  if(t<duration)raf=requestAnimationFrame(frame);
+  else{raf=null;stopSfx();if("speechSynthesis"in window)speechSynthesis.cancel();$("scene3dCaption").textContent="Preview 3D dan dialog selesai. Tekan Putar preview untuk mengulang.";}
+ };
+ raf=requestAnimationFrame(frame);
+};
 $("stop").onclick=()=>{stop();stopSfx();draw(0);$("progressBar").style.width="0%";$("timeLabel").textContent="00:00 / "+fmt(duration)};
 $("testSfx").onclick=()=>playSfx("magic");$("stopSfx").onclick=stopSfx;$("theme").addEventListener("input",renderAssets);renderAssets();
 function fmt(t){return String(Math.floor(t/60)).padStart(2,"0")+":"+String(Math.floor(t%60)).padStart(2,"0")}
