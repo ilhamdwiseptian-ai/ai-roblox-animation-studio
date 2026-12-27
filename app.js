@@ -122,7 +122,8 @@ $("generateSmart")?.addEventListener("click",async()=>{
  if(!theme){status.textContent="⚠️ Isi tema cerita terlebih dahulu.";return;}
  if(!endpoint||!/^https:\/\/.+workers\.dev\/?$/i.test(endpoint)){status.textContent="⚠️ Tombol belum dapat menjalankan AI. Tempel URL Cloudflare Worker (akhiran workers.dev) pada kolom tepat di atas tombol ini.";return;}
  btn.disabled=true;btn.textContent="⏳ AI Director sedang bekerja…";
- // Clear the previous storyboard immediately so a failed request cannot leave the old theme on screen.
+ // Clear previous storyboard and its cached scene voices before generating a new project.
+ if(typeof generatedSceneAudio!=="undefined"){generatedSceneAudio.forEach(url=>{if(url)URL.revokeObjectURL(url)});generatedSceneAudio=[];}
  scenes=[];timelineSelectedScene=0;renderScenes();draw(0);
  $("sceneCount").textContent="Menunggu cerita baru…";
  status.textContent="Tema baru: "+theme+". Storyboard sebelumnya dikosongkan. Menghubungi Gemini…";
@@ -597,7 +598,7 @@ $("generateAiVoice")?.addEventListener("click",async()=>{
  }catch(err){status.textContent="Gagal: "+err.message;alert("Gemini Voice: "+err.message);}
  finally{btn.disabled=false;btn.textContent="✨ Generate suara AI per scene";}
 });
-$("stopAiVoice")?.addEventListener("click",()=>{const p=$("aiVoicePlayer");if(p)p.pause();speechRun++;if("speechSynthesis"in window)speechSynthesis.cancel();});
+$("stopAiVoice")?.addEventListener("click",()=>{const p=$("aiVoicePlayer");if(p)p.pause();if(activeSceneAudio){activeSceneAudio.pause();activeSceneAudio.currentTime=0;}speechRun++;if("speechSynthesis"in window)speechSynthesis.cancel();});
 
 
 // Integrated real-time 3D storyboard preview (mobile-friendly procedural Roblox scene).
