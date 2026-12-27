@@ -948,7 +948,7 @@ function addTomatoEducationProps(root,mode){
  for(let row=0;row<2;row++)for(let col=0;col<4;col++){
   const x=-1.8+col*1.2,z=-2.8+row*1.45;
   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,1.05,7),green);stem.position.set(x,.75,z);root.add(stem);
-  for(let k=0;k<4;k++){const l=new THREE.Mesh(new THREE.SphereGeometry(.22,7,5),leaf);l.scale.set(1.5,.35,.75);l.position.set(x+(k%2?-.22:.22),.62+Math.floor(k/2)*.2,z+(k%2?.1:-.1);l.rotation.z=(k%2?.4:-.4);root.add(l);}
+  for(let k=0;k<4;k++){const l=new THREE.Mesh(new THREE.SphereGeometry(.22,7,5),leaf);l.scale.set(1.5,.35,.75);l.position.set(x+(k%2?-.22:.22),.62+Math.floor(k/2)*.2,z+(k%2?.1:-.1));l.rotation.z=(k%2?.4:-.4);root.add(l);}
   if(mode==="ripe")for(let k=0;k<3;k++){const fruit=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),red);fruit.position.set(x+(k-1)*.18,.78,z+.16);root.add(fruit);}
   if(mode==="flower"){const bloom=new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),yellow);bloom.position.set(x,.98,z+.1);root.add(bloom);}
  }
