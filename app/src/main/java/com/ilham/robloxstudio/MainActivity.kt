@@ -45,7 +45,7 @@ class MainActivity : Activity() {
             addJavascriptInterface(LocalAI(), "AndroidLocalAI")
         }
         setContentView(web)
-        web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+        web.loadUrl("https://appassets.androidplatform.net/assets/web/index.html")
         initializeModelInBackground()
     }
 
