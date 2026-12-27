@@ -161,7 +161,7 @@ function draw(t=0){
  ctx.fillStyle="rgba(9,17,31,.72)";ctx.fillRect(12,600,336,28);
  ctx.font="11px system-ui";ctx.fillStyle="#fff";ctx.fillText((s.dialogue||s.action||"").replace(/^(Narator|Tokoh utama|Sahabat|Raka|Dina):\s*/i,"").slice(0,48),180,619);
 }
-function stop(){if(raf)cancelAnimationFrame(raf);raf=null;}
+function stop(){if(raf)cancelAnimationFrame(raf);raf=null;if("speechSynthesis"in window)speechSynthesis.cancel();}
 let syncSpeechEnabled=true;
 function speakSceneAt(index){
  if(!syncSpeechEnabled||!("speechSynthesis"in window))return;
