@@ -18,14 +18,19 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
-      - name: Check model provisioning
+      - name: Download licensed Gemma 3 1B IT model
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           mkdir -p app/src/main/assets
-          if [ -f app/src/main/assets/gemma3-1b-it-int4.litertlm ]; then
-            echo "Bundled Gemma model found."
-          else
-            echo "Gemma model not present. APK will build with local LLM unavailable until the licensed model file is provisioned."
+          if [ -z "$HF_TOKEN" ]; then
+            echo "HF_TOKEN secret is missing. Accept Gemma license on Hugging Face and add a read token as repository secret HF_TOKEN."
+            exit 1
           fi
+          curl -fL --retry 3 -H "Authorization: Bearer $HF_TOKEN" \\
+            "https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/gemma3-1b-it-int4.litertlm" \\
+            -o app/src/main/assets/gemma3-1b-it-int4.litertlm
+          test "$(stat -c%s app/src/main/assets/gemma3-1b-it-int4.litertlm)" -gt 500000000
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
