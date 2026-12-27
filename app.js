@@ -501,7 +501,9 @@ draw(0);
 let generatedAiVoiceUrl="";
 const voiceUrlInput=$("voiceWorkerUrl");
 if(voiceUrlInput){
- voiceUrlInput.value=localStorage.getItem("geminiVoiceWorkerUrl")||"";
+ const savedWorkerUrl=localStorage.getItem("geminiVoiceWorkerUrl");
+ if(savedWorkerUrl)voiceUrlInput.value=savedWorkerUrl;
+ else if(!voiceUrlInput.value.trim())voiceUrlInput.value="https://roblox-animation-studio-api.ilhamdwiseptian.workers.dev";
  voiceUrlInput.addEventListener("change",()=>localStorage.setItem("geminiVoiceWorkerUrl",voiceUrlInput.value.trim()));
 }
 $("generateAiVoice")?.addEventListener("click",async()=>{
