@@ -784,7 +784,7 @@ function selectStoryModels(rows,q){
  const active=rules.filter(r=>r.re.test(t));
  const relevantTerms=active.map(r=>r.terms);
  const hero=/superhero|pahlawan super|superman|batman|spiderman|iron man|avenger|villain|robot raksasa/.test(t);
- const ranked=(rows||[]).filter(m=>m.license==="CC0"&&m.src?.endsWith(".glb")&&!/(weapon|rifle|pistol|gun-)/i.test(m.name))
+ const ranked=(rows||[]).filter(m=>m.license==="CC0"&&m.src?.endsWith(".glb")&&m.category!=="characters"&&!/(weapon|rifle|pistol|gun-)/i.test(m.name))
  .map(m=>{
   const hay=(m.name+" "+m.pack+" "+m.category).toLowerCase();
   let score=words.reduce((n,w)=>n+(hay.includes(w)?7:0),0);
@@ -942,6 +942,20 @@ function buildCornField(root,index){
  }
  preview3D.ambient=(preview3D.ambient||[]).concat(bugs.map(object=>({type:"beetle",object,phase:object.userData.phase})));
 }
+function addTomatoEducationProps(root,mode){
+ const soilMat=new THREE.MeshStandardMaterial({color:0x805438,roughness:1}),green=new THREE.MeshStandardMaterial({color:0x348a43,roughness:.9}),leaf=new THREE.MeshStandardMaterial({color:0x45ad4e,roughness:.85}),red=new THREE.MeshStandardMaterial({color:0xe9443e,roughness:.55}),yellow=new THREE.MeshStandardMaterial({color:0xf6c84d,roughness:.6});
+ const bed=new THREE.Mesh(new THREE.BoxGeometry(5.8,.22,3.2),soilMat);bed.position.set(0,.14,-2);bed.receiveShadow=true;root.add(bed);
+ for(let row=0;row<2;row++)for(let col=0;col<4;col++){
+  const x=-1.8+col*1.2,z=-2.8+row*1.45;
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,1.05,7),green);stem.position.set(x,.75,z);root.add(stem);
+  for(let k=0;k<4;k++){const l=new THREE.Mesh(new THREE.SphereGeometry(.22,7,5),leaf);l.scale.set(1.5,.35,.75);l.position.set(x+(k%2?-.22:.22),.62+Math.floor(k/2)*.2,z+(k%2?.1:-.1);l.rotation.z=(k%2?.4:-.4);root.add(l);}
+  if(mode==="ripe")for(let k=0;k<3;k++){const fruit=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),red);fruit.position.set(x+(k-1)*.18,.78,z+.16);root.add(fruit);}
+  if(mode==="flower"){const bloom=new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),yellow);bloom.position.set(x,.98,z+.1);root.add(bloom);}
+ }
+ const tray=new THREE.Mesh(new THREE.BoxGeometry(1.35,.24,.75),new THREE.MeshStandardMaterial({color:0x7b523a}));tray.position.set(-3.6,.3,1.1);root.add(tray);
+ for(let n=0;n<6;n++){const seed=new THREE.Mesh(new THREE.SphereGeometry(.07,7,5),yellow);seed.position.set(-4.05+(n%3)*.42,.47,.85+Math.floor(n/3)*.35);root.add(seed);}
+ const watering=new THREE.Group();const can=new THREE.Mesh(new THREE.CylinderGeometry(.28,.3,.48,10),new THREE.MeshStandardMaterial({color:0x36a8d5,metalness:.15,roughness:.4}));can.rotation.z=Math.PI/2;watering.add(can);const spout=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,.55,8),can.material);spout.rotation.z=-.9;spout.position.set(.3,.2,0);watering.add(spout);watering.position.set(3,.42,1);root.add(watering);
+}
 function makePreviewScene(index){
  if(!setupPreview3D())return false;
  renderProgressReset(index);
@@ -999,7 +1013,8 @@ function makePreviewScene(index){
  if(/catatan|surat|pesan|menemukan|petunjuk/.test(text)){addAsset("sign",root,2,1);addAsset("backpack",root,-2,2);}
  if(/rumah|desa|kampung|pulang/.test(text)){addAsset("house",root,-5,-4);addAsset("house",root,5,-5);}
  if(/berjualan|pasar|membeli|produk|promosi|pelanggan/.test(text)){addAsset("sign",root,0,-2);addAsset("house",root,-5,-3);}
- if(/memanen|menanam|menyiram|sawah|ladang|kebun/.test(text)){addAsset("crop",root,-3,-2);addAsset("crop",root,3,-3);addAsset("tractor",root,5,2);}
+ if(/tomat|tomato|benih tomat|bibit tomat|sayuran/.test(text)){addTomatoEducationProps(root,/panen|memetik|buah matang/.test(text)?"ripe":/berbunga|bunga/.test(text)?"flower":"seed");}
+ if(/memanen|menanam|menyiram|sawah|ladang|kebun/.test(text)){addAsset("crop",root,-3,-2);addAsset("crop",root,3,-3);}
  // Add a different readable environment around the characters in each scene.
  const path=new THREE.Mesh(new THREE.PlaneGeometry(3.2,18),mat(water?0x8caa9c:urban?0x4b5158:0x9a8b67));path.rotation.x=-Math.PI/2;path.rotation.z=.18;path.position.set(0,.012,0);root.add(path);
  for(let n=0;n<6;n++){const side=n%2?1:-1,z=-6+n*2.4;if(!urban&&!water)addAsset(n%3===0?"oak":"pine",root,side*5.6,z);else if(urban&&n%2===0)addAsset("house",root,side*6,z);}
