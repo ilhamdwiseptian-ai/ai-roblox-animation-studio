@@ -65,7 +65,52 @@ $("save").onclick=()=>{try{localStorage.setItem("robloxStudioV2",JSON.stringify(
 $("load").onclick=()=>{try{let p=JSON.parse(localStorage.getItem("robloxStudioV2"));if(!p)return alert("Belum ada proyek tersimpan.");$("theme").value=p.theme;$("genre").value=p.genre;$("duration").value=p.duration;duration=p.duration;characters=p.characters||[];scenes=p.scenes||[];renderCharacters();renderScenes();$("sceneCount").textContent=scenes.length+" scene · "+duration+" detik";draw(0);alert("Proyek berhasil dimuat.")}catch(e){alert("Gagal memuat proyek.")}};
 $("exportJson").onclick=()=>{let blob=new Blob([JSON.stringify(projectData(),null,2)],{type:"application/json"});download(blob,"roblox-storyboard.json")};
 function download(blob,name){let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}
-function draw(t=0){let w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,"#263f68");g.addColorStop(.68,"#9a7188");g.addColorStop(1,"#17243b");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.fillStyle="#33475a";ctx.beginPath();ctx.moveTo(0,410);ctx.lineTo(95,225);ctx.lineTo(195,410);ctx.lineTo(280,245);ctx.lineTo(360,410);ctx.fill();ctx.fillStyle="#1d2b40";ctx.fillRect(0,430,w,210);for(let i=0;i<4;i++){ctx.fillStyle="#b87962";ctx.fillRect(18+i*90,360,58,72);ctx.fillStyle="#26364c";ctx.fillRect(29+i*90,375,14,17);ctx.fillRect(51+i*90,375,14,17)}let xx=180+Math.sin(t*2)*38,bob=Math.sin(t*7)*3;ctx.fillStyle="#121a29";ctx.fillRect(xx-25,510+bob,20,76);ctx.fillRect(xx+5,510+bob,20,76);ctx.fillStyle="#20a5a1";ctx.fillRect(xx-35,430+bob,70,80);ctx.fillStyle="#e9b88d";ctx.fillRect(xx-30,365+bob,60,60);ctx.fillStyle="#151d31";ctx.fillRect(xx-30,358+bob,60,17);ctx.fillRect(xx-18,388+bob,7,7);ctx.fillRect(xx+12,388+bob,7,7);ctx.fillStyle="white";ctx.textAlign="center";ctx.font="bold 17px system-ui";let idx=scenes.length?Math.min(scenes.length-1,Math.floor(t/(duration/scenes.length))):0;ctx.fillText(scenes.length?scenes[idx].title:"GENERATE STORY",180,75);ctx.font="13px system-ui";ctx.fillText("ROBLOX ANIMATIC PREVIEW",180,102);}
+function draw(t=0){
+ const w=canvas.width,h=canvas.height;
+ ctx.clearRect(0,0,w,h);
+ const count=Math.max(1,scenes.length),idx=scenes.length?Math.min(count-1,Math.floor((t%duration)/(duration/count))):0;
+ const s=scenes[idx]||{title:"GENERATE STORY",action:"Buat cerita untuk memulai",dialogue:""};
+ const local=(t%(duration/count))/(duration/count);
+ const text=(s.title+" "+s.action+" "+$("theme").value).toLowerCase();
+ const night=/malam|gelap|misteri|rahasia|bahaya|kabut/.test(text),water=/pantai|laut|air|sungai/.test(text),city=/kota|gedung|sekolah/.test(text);
+ const sky=ctx.createLinearGradient(0,0,0,h);
+ sky.addColorStop(0,night?"#111b3c":water?"#5c9ec0":city?"#87a9c8":"#4e82ad");
+ sky.addColorStop(.68,night?"#48506c":water?"#b1cbd0":"#d7a58e");sky.addColorStop(1,"#24334a");
+ ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ // Sun / moon and distant landscape
+ ctx.fillStyle=night?"#e8e5cf":"#ffe2a0";ctx.beginPath();ctx.arc(night?285:72,night?125:145,night?24:34,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=night?"#26344c":"#526c78";ctx.beginPath();ctx.moveTo(0,390);ctx.lineTo(65,255);ctx.lineTo(125,350);ctx.lineTo(220,205);ctx.lineTo(315,370);ctx.lineTo(360,275);ctx.lineTo(360,470);ctx.lineTo(0,470);ctx.fill();
+ ctx.fillStyle=water?"#397f9b":night?"#172c35":"#294b3b";ctx.fillRect(0,430,w,210);
+ if(water){ctx.fillStyle="#76b9c4";for(let i=0;i<6;i++){ctx.fillRect((i*73+(t*24)%73)-30,475+i*22,48,3);}}
+ else if(city){for(let i=0;i<5;i++){ctx.fillStyle="#43566b";ctx.fillRect(i*78,340-(i%2)*45,55,100+(i%2)*45);ctx.fillStyle="#e9d99a";ctx.fillRect(i*78+12,355-(i%2)*45,9,13);ctx.fillRect(i*78+32,355-(i%2)*45,9,13);}}
+ else {for(let i=0;i<7;i++){let x=i*62-12;ctx.fillStyle="#674b39";ctx.fillRect(x+15,390,10,65);ctx.fillStyle=night?"#214b49":"#34745a";ctx.beginPath();ctx.moveTo(x,405);ctx.lineTo(x+20,335-(i%3)*18);ctx.lineTo(x+42,405);ctx.fill();}}
+ // Scene-specific props
+ if(/tenda|camp|istirahat|berkemah/.test(text)){ctx.fillStyle="#d18b4c";ctx.beginPath();ctx.moveTo(235,430);ctx.lineTo(290,345);ctx.lineTo(345,430);ctx.fill();ctx.fillStyle="#26364c";ctx.fillRect(285,390,7,40);}
+ if(/api unggun|api|hangat/.test(text)){ctx.fillStyle="#f28a32";ctx.beginPath();ctx.moveTo(75,435);ctx.lineTo(92,385);ctx.lineTo(110,435);ctx.fill();ctx.fillStyle="#ffd45c";ctx.fillRect(89,415,8,18);}
+ if(/kabut|misteri|rahasia|menemukan|petunjuk/.test(text)){ctx.fillStyle="rgba(230,239,245,.22)";for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse((i*105+(t*9)%105)-25,300+i*42,95,22,0,0,Math.PI*2);ctx.fill();}}
+ // Two blocky Roblox actors; their positions and poses vary by scene.
+ const move=Math.sin(t*2.2)*18,step=Math.sin(local*Math.PI*2)*13;
+ function actor(x,shirt,offset,turn){
+  const bob=Math.abs(Math.sin(t*7+offset))*4,px=x+move*(offset?-.45:1)+step*(offset?-.5:1);
+  ctx.fillStyle="#182238";ctx.fillRect(px-16,510+bob,14,70);ctx.fillRect(px+3,510+bob,14,70);
+  ctx.fillStyle="#202a3c";ctx.fillRect(px-17,575+bob,15,8);ctx.fillRect(px+3,575+bob,15,8);
+  ctx.fillStyle=shirt;ctx.fillRect(px-25,435+bob,50,76);
+  ctx.fillStyle="#e9b88d";ctx.fillRect(px-22,378+bob,44,48);
+  ctx.fillStyle=offset?"#3a2c25":"#151d31";ctx.fillRect(px-23,370+bob,46,13);
+  ctx.fillStyle="#111827";ctx.fillRect(px-12,397+bob,5,6);ctx.fillRect(px+8,397+bob,5,6);
+  ctx.fillStyle=shirt;ctx.fillRect(px+(turn?22:-31),443+bob,10,48);
+ }
+ const positions=[145,235];
+ actor(positions[0], "#20a5a1",0,idx%2===0);actor(positions[1],"#e0a13b",1,idx%3===0);
+ // Cinematic title and readable scene information
+ ctx.fillStyle="rgba(9,17,31,.68)";ctx.fillRect(12,24,336,100);
+ ctx.fillStyle="#ffffff";ctx.textAlign="center";ctx.font="bold 17px system-ui";
+ ctx.fillText("SCENE "+String(idx+1).padStart(2,"0")+" / "+count,180,52);
+ ctx.font="bold 16px system-ui";ctx.fillText(s.title.slice(0,34),180,79);
+ ctx.font="12px system-ui";ctx.fillStyle="#dce7f5";ctx.fillText("ROBLOX STORY ANIMATIC",180,103);
+ ctx.fillStyle="rgba(9,17,31,.72)";ctx.fillRect(12,600,336,28);
+ ctx.font="11px system-ui";ctx.fillStyle="#fff";ctx.fillText((s.dialogue||s.action||"").replace(/^(Narator|Tokoh utama|Sahabat|Raka|Dina):\s*/i,"").slice(0,48),180,619);
+}
 function stop(){if(raf)cancelAnimationFrame(raf);raf=null;}
 $("play").onclick=()=>{if(!scenes.length)return alert("Generate scene dulu.");goTab("render");stop();let start=performance.now();let lastScene=-1;function frame(now){let t=(now-start)/1000;let sceneIndex=Math.min(scenes.length-1,Math.floor(t/(duration/scenes.length)));if(sceneIndex!==lastScene){lastScene=sceneIndex;playSfx(scenes[sceneIndex].sfx);}draw(t);$("progressBar").style.width=Math.min(100,t/duration*100)+"%";$("timeLabel").textContent=fmt(Math.min(t,duration))+" / "+fmt(duration);if(t<duration)raf=requestAnimationFrame(frame)}raf=requestAnimationFrame(frame)};
 $("stop").onclick=()=>{stop();stopSfx();draw(0);$("progressBar").style.width="0%";$("timeLabel").textContent="00:00 / "+fmt(duration)};
