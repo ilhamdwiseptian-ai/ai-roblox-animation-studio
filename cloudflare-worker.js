@@ -1,4 +1,4 @@
-// Cloudflare Worker: Gemini 3.8 multi-speaker TTS proxy.
+// Cloudflare Worker: secure proxy for Gemini TTS and public webpage reference extraction.
 // Add GEMINI_API_KEY as a Worker Secret. Never put the key in the website.
 const MODEL = "gemini-3.8-flash-tts";
 const cors = {
@@ -7,62 +7,58 @@ const cors = {
   "Access-Control-Allow-Headers": "Content-Type",
   "Content-Type": "application/json"
 };
-function json(data, status=200) {
-  return new Response(JSON.stringify(data), { status, headers: cors });
+function json(data, status=200) { return new Response(JSON.stringify(data), { status, headers: cors }); }
+function cleanHtml(html) {
+  return html
+    .replace(/<(script|style|noscript|svg|nav|footer|header|form)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<br\s*\/?>|<\/p>|<\/div>|<\/li>|<\/h[1-6]>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&#(\d+);/g, (_,n) => String.fromCodePoint(Number(n)))
+    .replace(/\s+/g, " ").trim();
+}
+async function readReference(urlText) {
+  let url;
+  try { url = new URL(urlText); } catch { return json({error:"URL tidak valid."},400); }
+  if (!["http:","https:"].includes(url.protocol)) return json({error:"Hanya link HTTP/HTTPS yang didukung."},400);
+  if (url.username || url.password || /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])/i.test(url.hostname))
+    return json({error:"Alamat lokal atau privat tidak diizinkan."},400);
+  try {
+    const upstream = await fetch(url.toString(), {headers:{"User-Agent":"Mozilla/5.0 (compatible; StoryReferenceReader/1.0)","Accept":"text/html,application/xhtml+xml"},redirect:"follow",signal:AbortSignal.timeout(12000)});
+    if (!upstream.ok) return json({error:"Situs menolak permintaan atau mengembalikan HTTP "+upstream.status+"."},502);
+    const type = upstream.headers.get("content-type") || "";
+    if (!type.includes("text/html") && !type.includes("text/plain")) return json({error:"Link harus menuju halaman artikel atau teks publik, bukan file/video langsung."},415);
+    const raw = await upstream.text();
+    if (raw.length > 1200000) return json({error:"Halaman terlalu besar untuk dibaca."},413);
+    const title = (raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1] || url.hostname;
+    const text = cleanHtml(raw).slice(0,6500);
+    if (text.length < 100) return json({error:"Teks halaman terlalu sedikit. Coba link artikel publik lain."},422);
+    return json({title:cleanHtml(title).slice(0,160),text,characters:text.length,source:url.hostname});
+  } catch(e) { return json({error:"Halaman tidak dapat diakses: "+(e?.message||"network error")},502); }
 }
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     if (request.method !== "POST") return json({ error: "Gunakan POST." }, 405);
-    if (!env.GEMINI_API_KEY) return json({ error: "Secret GEMINI_API_KEY belum dipasang di Cloudflare Worker." }, 500);
     try {
       const body = await request.json();
+      if (body.mode === "reference") return await readReference(String(body.url || ""));
+      if (!env.GEMINI_API_KEY) return json({ error: "Secret GEMINI_API_KEY belum dipasang di Cloudflare Worker." }, 500);
       const lines = Array.isArray(body.lines) ? body.lines : [];
       if (!lines.length) return json({ error: "Belum ada dialog/teks untuk dibacakan." }, 400);
       if (lines.length > 40) return json({ error: "Maksimal 40 baris per proses." }, 400);
-      const clean = lines.map(x => ({
-        speaker: x.speaker === "Narrator" ? "Narrator" : "Actor",
-        text: String(x.text || "").trim().slice(0, 900),
-        style: String(x.style || "").slice(0, 180)
-      })).filter(x => x.text);
+      const clean = lines.map(x => ({speaker:x.speaker==="Narrator"?"Narrator":"Actor",text:String(x.text||"").trim().slice(0,900),style:String(x.style||"").slice(0,180)})).filter(x=>x.text);
       if (!clean.length) return json({ error: "Teks kosong." }, 400);
-      const content = clean.map(x => ({
-        type: "text",
-        text: x.text,
-        annotations: [{
-          type: "speech_metadata",
-          speaker: x.speaker,
-          style: x.style || (x.speaker === "Narrator"
-            ? "Natural Indonesian cinematic storyteller, warm expressive voice, clear diction, emotionally nuanced, measured pace."
-            : "Natural Indonesian young adult character, conversational and expressive, lively but believable, clear diction.")
-        }]
-      }));
-      const payload = {
-        model: MODEL,
-        input: [{ type: "user_input", content }],
-        response_format: { type: "audio" },
-        generation_config: {
-          speech_config: {
-            speakers: [
-              { speaker: "Narrator", voice: "Kore" },
-              { speaker: "Actor", voice: "Puck" }
-            ]
-          }
-        }
-      };
-      const api = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-        body: JSON.stringify(payload)
-      });
+      const content = clean.map(x => ({type:"text",text:x.text,annotations:[{type:"speech_metadata",speaker:x.speaker,style:x.style || (x.speaker==="Narrator"?"Natural Indonesian cinematic storyteller, warm expressive voice, clear diction, emotionally nuanced, measured pace.":"Natural Indonesian young adult character, conversational and expressive, lively but believable, clear diction.")}]}));
+      const payload = {model:MODEL,input:[{type:"user_input",content}],response_format:{type:"audio"},generation_config:{speech_config:{speakers:[{speaker:"Narrator",voice:"Kore"},{speaker:"Actor",voice:"Puck"}]}}};
+      const api = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify(payload)});
       const result = await api.json();
-      if (!api.ok) return json({ error: result.error?.message || "Gemini TTS gagal. Periksa API key, kuota, dan akses model." }, api.status);
-      const audio = result.steps?.flatMap(s => s.type === "model_output" ? (s.content || []) : [])
-        .find(item => item.type === "audio" && item.data);
-      if (!audio?.data) return json({ error: "Gemini tidak mengembalikan audio.", status: result.status || null }, 502);
-      return json({ audioBase64: audio.data, mimeType: audio.mime_type || "audio/wav", model: MODEL });
-    } catch (e) {
-      return json({ error: e?.message || "Kesalahan Worker." }, 500);
-    }
+      if (!api.ok) return json({error:result.error?.message||"Gemini TTS gagal. Periksa API key, kuota, dan akses model."},api.status);
+      const audio = result.steps?.flatMap(s=>s.type==="model_output"?(s.content||[]):[]).find(item=>item.type==="audio"&&item.data);
+      if (!audio?.data) return json({error:"Gemini tidak mengembalikan audio.",status:result.status||null},502);
+      return json({audioBase64:audio.data,mimeType:audio.mime_type||"audio/wav",model:MODEL});
+    } catch(e) { return json({error:e?.message||"Kesalahan Worker."},500); }
   }
 };
