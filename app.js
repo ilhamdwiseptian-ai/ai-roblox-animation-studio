@@ -271,7 +271,7 @@ function animateSceneInteraction(t,index){
   if(fight){x+=side*(.3+Math.sin(t*5+i)*.22);z+=Math.cos(t*7+i)*.28;}
   if(rescue&&i===0){x=-.55+phase*.55;z=.1;}
   actor.position.set(x,y+bob,z);actor.rotation.y=(i===0?-.12:.12)+(talk?Math.sin(t*1.8+i)*.14:Math.sin(t*1.2+i)*.06);
-  const L=actor.userData.limbs;if(L&&!actor.userData.mixer){
+  const L=actor.userData.limbs;if(L&&actor.userData.isProceduralAvatar){
    const leg=run?stride*1.05:walk?stride*.65:0;L.leftLeg.rotation.x=leg;L.rightLeg.rotation.x=-leg;
    L.leftArm.rotation.x=run?-stride*.9:walk?-stride*.45:talk?-.75+Math.sin(t*3+i)*.16:plant?-.9+Math.sin(t*3.2+i)*.16:water?-.65+Math.sin(t*4+i)*.28:harvest?-.95+Math.sin(t*3.6+i)*.22:work?-.85+Math.sin(t*4)*.22:Math.sin(t*1.4+i)*.035;
    L.rightArm.rotation.x=run?stride*.9:walk?stride*.45:talk?-.45+Math.sin(t*2.5+i)*.22:plant?-1.25+Math.sin(t*3.2+i+1)*.18:water?-1.4+Math.sin(t*4+i+1)*.3:harvest?-1.5+Math.sin(t*3.6+i+1)*.24:work?-1.2+Math.sin(t*4+1)*.28:Math.sin(t*1.3+i)*.04;
@@ -287,12 +287,12 @@ function animateSceneInteraction(t,index){
   }
  });
  const cam=preview3D.camera,orbit=t*.22;
- let targetX=0,targetY=1.75,targetZ=0,dist=6.1,height=3.9;
- if(run||fight){dist=5.6;height=3.35;targetX=Math.sin(t*.8)*.3;}
- else if(jump){dist=6.2;height=4.4;targetY=2.0;}
- else if(talk){dist=5.1;height=3.1;targetY=1.8;}
- else if(index%3===0){dist=6.8;height=4.4;}
- else if(index%3===1){dist=5.8;height=3.7;}
+ let targetX=0,targetY=1.25,targetZ=0,dist=4.8,height=3.1;
+ if(run||fight){dist=4.7;height=2.9;targetX=Math.sin(t*.8)*.2;}
+ else if(jump){dist=5.0;height=3.6;targetY=1.5;}
+ else if(talk){dist=4.6;height=2.8;targetY=1.35;}
+ else if(index%3===0){dist=5.2;height=3.3;}
+ else if(index%3===1){dist=4.8;height=3.0;}
  const desired=new THREE.Vector3(targetX+Math.sin(orbit)*dist*.62,height,targetZ+Math.cos(orbit)*dist);
  cam.position.lerp(desired,.045);cam.lookAt(targetX,targetY,targetZ);
  preview3D.ambient?.forEach(item=>{if(item.type==="tree")item.object.rotation.z=Math.sin(t*.8+item.phase)*.025;if(item.type==="firelight")item.object.intensity=1.6+Math.sin(t*11)*.55;if(item.type==="particles")item.object.rotation.y=t*.025;if(item.type==="beetle"){item.object.position.x+=Math.sin(t*1.7+item.phase)*.002;item.object.rotation.y=Math.sin(t*2+item.phase)*.35;}if(item.type==="rain")item.object.position.y=-((t*5)%3);if(item.type==="beetle"){item.object.position.x+=Math.sin(t*1.8+item.phase)*.002;item.object.position.y=.96+Math.sin(t*5+item.phase)*.08;item.object.rotation.y=t*.9+item.phase;}});
@@ -1002,7 +1002,7 @@ async function loadRiggedSceneActors(index,text,root,placeholders){
    const model=gltf.scene.clone(true);
    model.name="RiggedStoryAvatar_"+chosen[i].id;
    const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
-   const scale=3.65/(Math.max(size.y,.01));model.scale.setScalar(scale);
+   const scale=2.35/(Math.max(size.y,.01));model.scale.setScalar(scale);
    model.position.set((i===0?-1.45:1.45)-center.x*scale,-box.min.y*scale,(i===0?1.05:-.55));
    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace||m.map.colorSpace;if("roughness" in m)m.roughness=Math.max(.38,m.roughness??.65);});}}});
    model.userData.isImportedCharacter=true;model.userData.isRiggedCatalogCharacter=true;
@@ -1014,10 +1014,11 @@ async function loadRiggedSceneActors(index,text,root,placeholders){
  }
  if(token!==riggedActorToken||preview3D.lastIndex!==index)return;
  if(loaded.length){
-  placeholders.forEach(p=>{if(p&&!p.userData?.isImportedCharacter&&p.parent===root)root.remove(p);});
-  preview3D.actors=loaded;
-  loaded.forEach(actor=>playAvatarAction(actor,text));
-  assetStatus("Avatar rigged siap: "+loaded.map(x=>x.name.replace("RiggedStoryAvatar_","")).join(" + ")+" · "+loaded.reduce((n,x)=>n+x.userData.clips.length,0)+" animation clips.");
+  // Keep the guaranteed visible procedural story actors as the primary performers.
+  // Catalog GLBs are retained as supporting set dressing until their rig/clip compatibility is verified.
+  loaded.forEach((actor,i)=>{actor.scale.multiplyScalar(.62);actor.position.set(i===0?-3.4:3.4,0,-4.8);actor.userData.catalogSupport=true;});
+  preview3D.actors=placeholders.filter(Boolean);
+  assetStatus("Aktor utama siap dengan aksi scene; "+loaded.length+" model GLB katalog dimuat sebagai karakter pendukung.");
   const state=$("renderModelCount");if(state)state.textContent=loaded.length+" avatar rigged";
  }else assetStatus("Avatar katalog gagal dimuat; karakter cadangan tetap digunakan.");
 }
