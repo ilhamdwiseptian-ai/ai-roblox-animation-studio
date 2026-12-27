@@ -115,6 +115,20 @@ $("generate").onclick=()=>{
  timelineSelectedScene=0;renderScenes();draw(0);$("sceneCount").textContent="20 scene · "+duration+" detik · "+(hero?"Superhero action":c.name);$("projectStatus").textContent=(hero?"Cerita superhero":"Konsep "+c.name)+" dibuat berdasarkan tema yang kamu masukkan."+(referenceNotes?" Dengan inspirasi referensi.":"");goTab("scenes");
 };
 
+$("generateSmart")?.addEventListener("click",async()=>{
+ const theme=$("theme").value.trim(),endpoint=$("voiceWorkerUrl")?.value.trim();
+ if(!theme)return alert("Isi tema cerita terlebih dahulu.");
+ if(!endpoint||!/^https:\/\/.+workers\.dev\/?$/i.test(endpoint))return alert("Masukkan alamat Cloudflare Worker pada tab Preview & Audio.");
+ const btn=$("generateSmart"),status=$("projectStatus");btn.disabled=true;btn.textContent="🧠 AI Director sedang menulis cerita…";status.textContent="AI sedang merancang karakter, konflik, 20 scene, dialog, aksi, dan kamera."; 
+ try{
+  const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"story",theme,concept:$("concept").value,duration:Number($("duration").value),cast:charDescription(),reference:referenceNotes})});
+  const data=await res.json();if(!res.ok||!data.story)throw new Error(data.error||"AI Director gagal membuat cerita.");
+  const story=data.story,items=story.scenes.slice(0,20),total=items.length;duration=Number($("duration").value);
+  scenes=items.map((x,i)=>({n:i+1,title:String(x.title||("Scene "+(i+1))),seconds:Number(x.seconds)||duration/total,concept:$("concept").value,action:String(x.action||"")+ " Kamera: "+String(x.camera||"cinematic medium shot")+". Gerakan: "+String(x.motion||"natural character acting")+". Lokasi dan aset harus sesuai tema: "+theme+".",assets:Array.isArray(x.assets)?x.assets.join(", "):String(x.assets||""),sfx:String(x.sfx||"wind"),dialogue:String(x.dialogue||""),voiceStyle:currentConcept().voice,visualStyle:"Roblox 3D story-specific cinematic animation",prompt:"Roblox 3D animation. Tema: "+theme+". Scene "+(i+1)+": "+String(x.title||"")+". Aksi: "+String(x.action||"")+". Kamera: "+String(x.camera||"").+". Gerakan: "+String(x.motion||"")+". Aset: "+(Array.isArray(x.assets)?x.assets.join(", "):String(x.assets||""))+". Jaga konsistensi karakter: "+charDescription()+". No unrelated environment, no text, no watermark."}));
+  timelineSelectedScene=0;renderScenes();draw(0);$("sceneCount").textContent=total+" scene · "+duration+" detik · AI Director";$("projectStatus").textContent="✓ "+(story.title||"Cerita AI selesai")+". "+(story.logline||"Storyboard dibuat oleh Gemini AI.")+" Model: "+(data.model||"Gemini")+". Periksa dan edit scene sebelum render.";goTab("scenes");renderAssets();
+ }catch(e){status.textContent="AI Director: "+(e.message||"Terjadi kesalahan")+". Cek Worker, Secret GEMINI_API_KEY, dan koneksi internet.";}
+ finally{btn.disabled=false;btn.textContent="🧠 Generate dengan AI Director (Gemini)";}
+});
 $("readReference")?.addEventListener("click",async()=>{
  const url=$("referenceUrl").value.trim(),endpoint=$("voiceWorkerUrl")?.value.trim();
  if(!/^https?:\/\//i.test(url))return alert("Masukkan link halaman web yang valid.");
