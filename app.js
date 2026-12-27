@@ -524,13 +524,15 @@ function makePreviewScene(index){
  $("scene3dCaption").textContent="SCENE "+String(index+1).padStart(2,"0")+" / "+scenes.length+" · "+s.title+" — "+(s.dialogue||"").replace(/^[^:]{1,24}:\s*/,"");
  return true;
 }
+let previewMixerLast=0;
 function renderPreview3D(t,index){
  if(!setupPreview3D())return;
  if(index!==preview3D.lastIndex)makePreviewScene(index);
  const phase=t*2.3;
  animateSceneInteraction(t,index);
  const cam=preview3D.camera;
- preview3D.actors.forEach(actor=>actor?.userData?.mixer?.update(1/60));
+ const mixerDelta=previewMixerLast?Math.min(.08,Math.max(0,t-previewMixerLast)):1/60;previewMixerLast=t;
+ preview3D.actors.forEach(actor=>actor?.userData?.mixer?.update(mixerDelta));
  preview3D.root.children.forEach(o=>{if(o.userData?.kind==="animal"){o.position.y=.04+Math.abs(Math.sin(t*2.4+o.position.x))*0.07;o.rotation.y=Math.sin(t*.9+o.position.z)*.16;}});
  preview3D.renderer.render(preview3D.scene,cam);
 }
@@ -540,7 +542,7 @@ $("play").onclick=()=>{
  if(!window.THREE)return alert("Three.js belum termuat. Periksa koneksi internet lalu refresh.");
  goTab("render");stop();if(!setupPreview3D())return;
  const host=$("scene3dPreview");if(host.clientWidth===0){setTimeout(()=>$("play").click(),250);return}
- previewPlayStart=performance.now();previewLastScene=-1;
+ previewPlayStart=performance.now();previewLastScene=-1;previewMixerLast=0;
  const frame=now=>{const t=(now-previewPlayStart)/1000,idx=Math.min(scenes.length-1,Math.floor(t/(duration/scenes.length)));
   if(idx!==previewLastScene){previewLastScene=idx;makePreviewScene(idx);playSfx(scenes[idx].sfx);speakSceneAt(idx);}
   renderPreview3D(t,idx);$("progressBar").style.width=Math.min(100,t/duration*100)+"%";$("timeLabel").textContent=fmt(Math.min(t,duration))+" / "+fmt(duration);
