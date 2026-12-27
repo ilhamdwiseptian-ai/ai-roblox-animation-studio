@@ -185,9 +185,19 @@ function animateSceneInteraction(t,index){
   if(/menanam|menyiram|memeriksa|mengambil|memanen|memberi pakan|memungut|membuka|menemukan/.test(text))x=(i===0?-.9:.9)+walk;
   if(/berlari|mengejar|melarikan|pertarungan|menyerang/.test(text))x+=Math.sin(t*10+i)*.35;
   actor.position.x=x;actor.position.z=(i===0?1.1:-1.1)+Math.sin(t*2+i)*.22;
-  actor.position.y=Math.abs(Math.sin(t*5+i))*((/melompat|melompat|loncat/.test(text))?.38:.06);
+  const jumping=/melompat|loncat/.test(text),walking=/berjalan|perjalanan|lari|mengejar|menuju|pergi|berangkat|menyeberang|menanam|menyiram|memanen/.test(text);
+  actor.position.y=jumping?Math.abs(Math.sin(t*5+i))*.55:Math.abs(Math.sin(t*5+i))*(walking?.045:.025);
   actor.rotation.y=(i===0?-.18:.18)+Math.sin(t*2+i)*.2;
-  actor.rotation.z=/berbicara|menjelaskan|menunjuk|memperkenalkan/.test(text)?Math.sin(t*4+i)*.1:Math.sin(t*3+i)*.035;
+  actor.rotation.z=/berbicara|menjelaskan|menunjuk|memperkenalkan|mengajak/.test(text)?Math.sin(t*4+i)*.1:Math.sin(t*3+i)*.035;
+  const limbs=actor.userData.limbs;if(limbs){
+   const swing=walking?Math.sin(t*7+i*Math.PI)*.72:Math.sin(t*2.8+i)*.10;
+   limbs.leftLeg.rotation.x=swing;limbs.rightLeg.rotation.x=-swing;
+   limbs.leftArm.rotation.x=-swing*.85;limbs.rightArm.rotation.x=swing*.85;
+   if(/menanam|menyiram|memeriksa|mengambil|memanen|memberi pakan|memungut/.test(text)){limbs.rightArm.rotation.x=-1.05+Math.sin(t*4)*.18;limbs.leftArm.rotation.x=-.25;}
+   if(/berbicara|menjelaskan|menunjuk|memperkenalkan|mengajak/.test(text)){limbs.rightArm.rotation.x=-.85+Math.sin(t*4)*.22;}
+   if(/melambaikan|menyapa|melambai/.test(text)){limbs.rightArm.rotation.x=-2.0+Math.sin(t*8)*.45;}
+   if(/mengangkat|merayakan|senang|berhasil/.test(text)){limbs.leftArm.rotation.x=-2.5;limbs.rightArm.rotation.x=-2.5;}
+  }
  });
  // Bring the camera closer for conversations and follow action for travel.
  const cam=preview3D.camera;
@@ -289,7 +299,18 @@ function mat(color,rough=.9){return new THREE.MeshStandardMaterial({color,roughn
 function block(parent,x,y,z,sx,sy,sz,color){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function tree(parent,x,z,pine=true){let g=new THREE.Group();g.position.set(x,0,z);block(g,0,.65,0,.32,1.3,.32,0x765039);if(pine){for(let i=0;i<3;i++){let m=new THREE.Mesh(new THREE.ConeGeometry(1.0-i*.17,1.55,5),mat(0x246b50));m.position.y=1.65+i*.65;m.castShadow=true;g.add(m)}}else{let m=new THREE.Mesh(new THREE.IcosahedronGeometry(.95,1),mat(0x347c4b));m.position.y=2.2;g.add(m)}parent.add(g);}
 function rock(parent,x,z,scale=1){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(.65*scale,0),mat(0x737d88));m.position.set(x,.35*scale,z);m.scale.set(1,.8,1.15);m.castShadow=true;parent.add(m);}
-function robloxPerson(parent,x,z,shirt=0x20a5a1){let g=new THREE.Group();g.position.set(x,0,z);block(g,0,1.75,0,.78,.82,.48,0xe9b88d);block(g,0,2.23,0,.82,.2,.51,0x20243a);block(g,0,.95,0,.9,1.15,.52,shirt);block(g,-.25,.24,0,.28,.72,.34,0x202b42);block(g,.25,.24,0,.28,.72,.34,0x202b42);block(g,-.58,1.0,0,.25,1,.28,shirt);block(g,.58,1.0,0,.25,1,.28,shirt);block(g,-.16,1.8,.25,.07,.08,.04,0x111827);block(g,.16,1.8,.25,.07,.08,.04,0x111827);parent.add(g);return g;}
+function robloxPerson(parent,x,z,shirt=0x20a5a1){
+ const g=new THREE.Group();g.position.set(x,0,z);
+ block(g,0,1.75,0,.78,.82,.48,0xe9b88d);block(g,0,2.23,0,.82,.2,.51,0x20243a);
+ block(g,0,.98,0,.9,1.08,.52,shirt);
+ const limbs={};
+ limbs.leftLeg=new THREE.Group();limbs.leftLeg.position.set(-.25,.62,0);g.add(limbs.leftLeg);block(limbs.leftLeg,0,-.35,0,.28,.72,.34,0x202b42);
+ limbs.rightLeg=new THREE.Group();limbs.rightLeg.position.set(.25,.62,0);g.add(limbs.rightLeg);block(limbs.rightLeg,0,-.35,0,.28,.72,.34,0x202b42);
+ limbs.leftArm=new THREE.Group();limbs.leftArm.position.set(-.58,1.42,0);g.add(limbs.leftArm);block(limbs.leftArm,0,-.48,0,.25,1,.28,shirt);
+ limbs.rightArm=new THREE.Group();limbs.rightArm.position.set(.58,1.42,0);g.add(limbs.rightArm);block(limbs.rightArm,0,-.48,0,.25,1,.28,shirt);
+ block(g,-.16,1.8,.25,.07,.08,.04,0x111827);block(g,.16,1.8,.25,.07,.08,.04,0x111827);
+ g.userData.limbs=limbs;parent.add(g);return g;
+}
 function addAsset(id,parent,x,z){let g=new THREE.Group();g.position.set(x,0,z);switch(id){
 case"cow":case"sheep":case"chicken":case"rooster":case"goat":case"pig":case"horse":case"duck":case"dog":case"cat":{
  const cfg={cow:[0xf1eee0,1.15,.7,.55],sheep:[0xe8e5dc,.9,.75,.6],chicken:[0xf0d9a2,.55,.45,.4],rooster:[0xb94e35,.6,.48,.4],goat:[0xd8c7a4,.85,.65,.48],pig:[0xe7a0a4,.8,.65,.5],horse:[0x986746,1.35,.65,.48],duck:[0xf0d15a,.5,.42,.38],dog:[0xb88658,.65,.48,.42],cat:[0x777b85,.55,.43,.38]}[id];
@@ -426,8 +447,8 @@ function makePreviewScene(index){
 function renderPreview3D(t,index){
  if(!setupPreview3D())return;
  if(index!==preview3D.lastIndex)makePreviewScene(index);
- const phase=t*2.3,actors=preview3D.actors;
- actors.forEach((a,i)=>{if(!a)return;a.position.x=(i===0?-1.15:1.15)+Math.sin(phase+i)*.18;a.position.y=Math.abs(Math.sin(phase*2+i))*0.07;a.rotation.y=(i===0?0.12:-0.12)+Math.sin(phase*.6+i)*.12;});
+ const phase=t*2.3;
+ animateSceneInteraction(t,index);
  const cam=preview3D.camera;cam.position.x=8+Math.sin(t*.18)*1.5;cam.position.z=11+Math.cos(t*.15)*1.2;cam.lookAt(0,1,0);
  preview3D.root.children.forEach(o=>{if(o.userData?.kind==="animal"){o.position.y=.04+Math.abs(Math.sin(t*2+o.position.x))*0.05;o.rotation.y=Math.sin(t*.7+o.position.z)*.08;}});preview3D.renderer.render(preview3D.scene,cam);
 }
@@ -439,7 +460,7 @@ $("play").onclick=()=>{
  const host=$("scene3dPreview");if(host.clientWidth===0){setTimeout(()=>$("play").click(),250);return}
  previewPlayStart=performance.now();previewLastScene=-1;
  const frame=now=>{const t=(now-previewPlayStart)/1000,idx=Math.min(scenes.length-1,Math.floor(t/(duration/scenes.length)));
-  if(idx!==previewLastScene){previewLastScene=idx;makePreviewScene(idx);playSfx(scenes[idx].sfx);}
+  if(idx!==previewLastScene){previewLastScene=idx;makePreviewScene(idx);playSfx(scenes[idx].sfx);speakSceneAt(idx);}
   renderPreview3D(t,idx);$("progressBar").style.width=Math.min(100,t/duration*100)+"%";$("timeLabel").textContent=fmt(Math.min(t,duration))+" / "+fmt(duration);
   if(t<duration)raf=requestAnimationFrame(frame);else{raf=null;stopSfx();$("scene3dCaption").textContent="Preview 3D selesai. Tekan Putar preview untuk mengulang."}
  };raf=requestAnimationFrame(frame);
