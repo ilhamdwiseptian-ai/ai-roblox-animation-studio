@@ -67,7 +67,7 @@ async function renderAssets(){
  const keys=analyzeTheme($("theme").value),theme=$("theme").value.trim();
  selectedAssets=keys.flatMap(k=>(ASSET_CATALOG[k]?.items||[]).map(x=>({category:ASSET_CATALOG[k].label,emoji:x[0],name:x[1]})));
  const summary=$("themeAnalysis"),grid=$("assetLibrary");
- if(summary)summary.innerHTML="<b>Tema aktif:</b> "+(theme||"Belum diisi")+"<br><span class='muted'>"+(keys.length?keys.map(k=>ASSET_CATALOG[k].label).join(" · "):"Tema khusus · AI mencari aset berdasarkan kata kunci")+" </span>";
+ if(summary)summary.innerHTML="<b>Tema aktif:</b> "+(theme||"Belum diisi")+"<br><span class='muted'>"+(keys.length?keys.map(k=>ASSET_CATALOG[k]?.label||({home:"Rumah & interior",food:"Makanan & restoran",hospital:"Rumah sakit",sports:"Olahraga"}[k]||k)).join(" · "):"Tema khusus · AI mencari aset berdasarkan kata kunci")+" </span>";
  if(grid)grid.innerHTML='<div class="asset-category">Memuat katalog model 3D sesuai tema…</div>';
  try{
   const rows=await storyCatalog();
