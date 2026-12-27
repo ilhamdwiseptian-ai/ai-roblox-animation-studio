@@ -50,6 +50,8 @@ function analyzeTheme(theme){
  if(/sekolah|kelas|guru|murid|kampus/.test(t))keys.push("school");
  if(/antariksa|planet|luar angkasa|roket|alien/.test(t))keys.push("space");
  if(/misteri|rahasia|sihir|ajaib|fantasi|kastil|hantu/.test(t))keys.push("fantasy");
+ if($("concept")?.value==="farm"&&!keys.includes("farm"))keys.push("farm");
+ if($("concept")?.value==="fantasy"&&!keys.includes("fantasy"))keys.push("fantasy");
  if(!keys.length)keys=["forest","fantasy"];
  return keys;
 }
@@ -341,7 +343,7 @@ function makePreviewScene(index){
  if(keys.includes("city")||urban){addAsset("house",root,-6,-4);addAsset("tower",root,6,-5);addAsset("car",root,5,4)}
  if(keys.includes("beach")||water){addAsset("cloud",root,-5,-5);addAsset("rock",root,6,3)}
  if(keys.includes("forest")||keys.includes("mountain")){addAsset("pine",root,-5,2);addAsset("pine",root,5,-3);addAsset("oak",root,7,5);addAsset("bush",root,-3,5)}
- if(/ternak|peternak|sapi|kambing|ayam|domba|kuda|ladang|sawah|kebun|pertanian|peternakan|farm/.test(text)){["barn","fence","hay","trough","crop","tractor","cow","sheep","chicken","goat","duck"].forEach((id,i)=>addAsset(id,root,-7+(i%4)*4,-4+Math.floor(i/4)*4));}
+ if($("concept")?.value==="farm"||/ternak|peternak|sapi|kambing|ayam|domba|kuda|ladang|sawah|kebun|pertanian|peternakan|farm/.test(text)){["barn","fence","hay","trough","crop","tractor","cow","sheep","chicken","goat","duck"].forEach((id,i)=>addAsset(id,root,-7+(i%4)*4,-4+Math.floor(i/4)*4));}
  if(/tenda|kemah|camp|istirahat/.test(text)){addAsset("tent",root,5,2);addAsset("campfire",root,3,3)}
  if(/rahasia|kristal|ajaib|petunjuk|misteri/.test(text)){addAsset("crystal",root,4,1);addAsset("portal",root,-4,-1)}
  if(/batu|rintangan|jalan tertutup/.test(text))addAsset("rock",root,0,-2);
