@@ -286,15 +286,6 @@ function animateSceneInteraction(t,index){
  else if(index%4===1){cam.position.set(10,5.5,5);cam.lookAt(0,1,0);}
  else if(index%4===2){cam.position.set(6.5,4.5,9);cam.lookAt(0,1,0);}
 }
- // Bring the camera closer for conversations and follow action for travel.
- const cam=preview3D.camera;
- if(/berdialog|berbicara|bertemu|menjelaskan/.test(text)){cam.position.set(5.2,4.1,7.2);cam.lookAt(0,1.35,0);}
- else if(/lari|mengejar|melarikan|perjalanan|berjalan/.test(text)){cam.position.set(7+Math.sin(t*1.4)*2,5.2,8+Math.cos(t)*1.8);cam.lookAt(0,1,0);}
- else if(index%4===1){cam.position.set(10,5.5,5);cam.lookAt(0,1,0);}
- else if(index%4===2){cam.position.set(4.8,3.4,6.5);cam.lookAt(0,1.5,0);}
- else if(index%4===3){cam.position.set(7,9,9);cam.lookAt(0,0,0);}
- else {cam.position.set(8+Math.sin(t*.5)*1.2,6.8,11+Math.cos(t*.4)*1.2);cam.lookAt(0,1,0);}
-}
 $("play").onclick=()=>{
  if(!scenes.length)return alert("Generate scene dulu.");
  if(!window.THREE)return alert("Three.js belum termuat. Periksa koneksi lalu refresh.");
