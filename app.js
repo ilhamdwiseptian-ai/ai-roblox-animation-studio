@@ -382,34 +382,53 @@ function tree(parent,x,z,pine=true){let g=new THREE.Group();g.position.set(x,0,z
 function rock(parent,x,z,scale=1){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(.65*scale,0),mat(0x737d88));m.position.set(x,.35*scale,z);m.scale.set(1,.8,1.15);m.castShadow=true;parent.add(m);}
 function robloxPerson(parent,x,z,shirt=0x20a5a1,role='hero'){
  const g=new THREE.Group();g.position.set(x,0,z);g.name="robloxAvatar";
- const head=new THREE.Group();head.name="head";head.position.set(0,1.75,0);g.add(head);
- block(head,0,0,0,.78,.82,.48,0xe9b88d);block(head,0,.48,0,.82,.2,.51,0x20243a);
- // Face: expressive eyes, brows and a small mouth.
- block(head,-.16,.04,.25,.07,.08,.04,0x111827);block(head,.16,.04,.25,.07,.08,.04,0x111827);
- block(head,0,-.18,.255,.16,.035,.025,0x9b4c4c);
- const torso=new THREE.Group();torso.name="torso";torso.position.set(0,.98,0);g.add(torso);block(torso,0,0,0,.9,1.08,.52,shirt);
- // Distinct silhouettes and costume details for story roles.
+ const skin=0xe9b88d,dark=0x20243a,shoe=0x171d2b;
+ const head=new THREE.Group();head.name="head";head.position.set(0,1.78,0);g.add(head);
+ // Classic Roblox proportions with layered, readable facial and hair details.
+ block(head,0,0,0,.78,.82,.5,skin);
+ block(head,-.16,.06,.265,.075,.09,.035,0x101827);block(head,.16,.06,.265,.075,.09,.035,0x101827);
+ block(head,-.16,.105,.292,.025,.025,.015,0xffffff);block(head,.16,.105,.292,.025,.025,.015,0xffffff);
+ block(head,0,-.17,.27,.18,.035,.025,0x984d4d);
+ block(head,0,.43,0,.84,.12,.54,0x34251f);
+ for(let h=-1;h<=1;h++)block(head,h*.22,.34,.16,.22,.2,.26,0x34251f);
+ block(head,-.41,-.02,0,.1,.18,.22,skin);block(head,.41,-.02,0,.1,.18,.22,skin);
  if(role==="hero"){
-  block(head,0,-.02,.29,.82,.24,.12,0x263b68); // eye mask
-  block(torso,0,.12,.29,.28,.34,.08,0xf6d365); // chest emblem
-  block(g,0,1.05,-.34,.92,1.15,.12,0xb52b3b); // cape
-  block(torso,-.37,-.28,.29,.12,.3,.08,0xf6d365);
-  block(torso,.37,-.28,.29,.12,.3,.08,0xf6d365);
+  block(head,0,.0,.3,.82,.2,.1,0x263b68);
+  block(head,0,.03,.36,.12,.07,.035,0xf6d365);
  }else if(role==="villain"){
-  block(head,0,.02,.29,.84,.16,.12,0x3a174c);
-  block(head,-.27,.25,.12,.18,.22,.24,0x7d334f);
-  block(head,.27,.25,.12,.18,.22,.24,0x7d334f);
-  block(torso,0,.05,.3,.48,.18,.1,0x7c2b42);
-  block(g,0,1.15,-.34,1.05,.7,.18,0x29233d);
+  block(head,0,.03,.3,.82,.15,.1,0x3a174c);
+  block(head,-.28,.49,0,.2,.28,.25,0x7d334f);block(head,.28,.49,0,.2,.28,.25,0x7d334f);
  }else{
-  block(head,0,-.02,.29,.82,.2,.1,0x1c354a);
-  block(torso,0,.1,.29,.2,.24,.08,0x5ce1d0);
+  block(head,0,.45,0,.84,.12,.54,0x202b42);
  }
+ const torso=new THREE.Group();torso.name="torso";torso.position.set(0,1.02,0);g.add(torso);
+ block(torso,0,0,0,.92,1.08,.54,shirt);
+ // Collar, jacket seams, belt and role emblem add visual depth.
+ block(torso,0,.48,.02,.36,.12,.56,0xe8e8e8);
+ block(torso,0,-.39,.29,.88,.1,.06,0x252b38);
+ block(torso,-.38,.05,.29,.055,.68,.045,0xd7dce5);
+ block(torso,.38,.05,.29,.055,.68,.045,0xd7dce5);
+ block(torso,0,.13,.31,.25,.25,.07,role==="villain"?0xc64b65:0xf6d365);
+ for(let q of [-.25,.25])block(torso,q,-.2,.32,.07,.07,.04,0x20243a);
+ if(role==="hero")block(g,0,1.1,-.36,.98,1.28,.13,0xb52b3b);
+ if(role==="villain"){block(torso,0,.08,-.3,.95,.22,.12,0x29233d);block(head,0,-.31,.28,.3,.09,.08,0x7c2b42);}
  const limbs={head,torso};
- limbs.leftLeg=new THREE.Group();limbs.leftLeg.name="leftLeg";limbs.leftLeg.position.set(-.25,.62,0);g.add(limbs.leftLeg);block(limbs.leftLeg,0,-.35,0,.28,.72,.34,0x202b42);
- limbs.rightLeg=new THREE.Group();limbs.rightLeg.name="rightLeg";limbs.rightLeg.position.set(.25,.62,0);g.add(limbs.rightLeg);block(limbs.rightLeg,0,-.35,0,.28,.72,.34,0x202b42);
- limbs.leftArm=new THREE.Group();limbs.leftArm.name="leftArm";limbs.leftArm.position.set(-.58,1.42,0);g.add(limbs.leftArm);block(limbs.leftArm,0,-.48,0,.25,1,.28,shirt);
- limbs.rightArm=new THREE.Group();limbs.rightArm.name="rightArm";limbs.rightArm.position.set(.58,1.42,0);g.add(limbs.rightArm);block(limbs.rightArm,0,-.48,0,.25,1,.28,shirt);
+ limbs.leftLeg=new THREE.Group();limbs.leftLeg.name="leftLeg";limbs.leftLeg.position.set(-.25,.62,0);g.add(limbs.leftLeg);
+ block(limbs.leftLeg,0,-.31,0,.3,.64,.36,0x26364e);
+ block(limbs.leftLeg,0,-.63,.08,.34,.18,.48,shoe);
+ block(limbs.leftLeg,0,-.26,.19,.31,.08,.035,0x52627a);
+ limbs.rightLeg=new THREE.Group();limbs.rightLeg.name="rightLeg";limbs.rightLeg.position.set(.25,.62,0);g.add(limbs.rightLeg);
+ block(limbs.rightLeg,0,-.31,0,.3,.64,.36,0x26364e);
+ block(limbs.rightLeg,0,-.63,.08,.34,.18,.48,shoe);
+ block(limbs.rightLeg,0,-.26,.19,.31,.08,.035,0x52627a);
+ limbs.leftArm=new THREE.Group();limbs.leftArm.name="leftArm";limbs.leftArm.position.set(-.6,1.43,0);g.add(limbs.leftArm);
+ block(limbs.leftArm,0,-.46,0,.28,.94,.31,shirt);
+ block(limbs.leftArm,0,-.91,.015,.29,.2,.32,skin);
+ block(limbs.leftArm,0,-.12,.17,.3,.2,.34,role==="villain"?0x7c2b42:0xd9dfe8);
+ limbs.rightArm=new THREE.Group();limbs.rightArm.name="rightArm";limbs.rightArm.position.set(.6,1.43,0);g.add(limbs.rightArm);
+ block(limbs.rightArm,0,-.46,0,.28,.94,.31,shirt);
+ block(limbs.rightArm,0,-.91,.015,.29,.2,.32,skin);
+ block(limbs.rightArm,0,-.12,.17,.3,.2,.34,role==="villain"?0x7c2b42:0xd9dfe8);
  const mixer=new THREE.AnimationMixer(g),tracks=(name,values,duration)=>new THREE.NumberKeyframeTrack(name,[0,duration*.25,duration*.5,duration*.75,duration],values);
  const clip=(name,duration,entries)=>new THREE.AnimationClip(name,duration,entries.map(([path,values])=>tracks(path,values,duration)));
  const walk=[0,.72,0,-.72,0],run=[0,1.12,0,-1.12,0],armWalk=[0,-.55,0,.55,0],armRun=[0,-.9,0,.9,0],still=[0,.04,0,-.04,0];
@@ -422,9 +441,8 @@ function robloxPerson(parent,x,z,shirt=0x20a5a1,role='hero'){
   clip("Work",1.0,[["rightArm.rotation[x]",[-1.1,-.65,-1.1,-.65,-1.1]],["leftArm.rotation[x]",[-.35,-.15,-.35,-.15,-.35]],["torso.rotation[x]",[.08,.18,.08,.18,.08]]]),
   clip("Jump",.7,[["leftLeg.rotation[x]",[-.35,-.65,-.35,.15,-.35]],["rightLeg.rotation[x]",[.35,.65,.35,-.15,.35]],["leftArm.rotation[x]",[-1.6,-2,-1.6,-1.2,-1.6]],["rightArm.rotation[x]",[-1.6,-2,-1.6,-1.2,-1.6]]])
  ];
- g.userData.limbs=limbs;g.userData.mixer=mixer;g.userData.clips=clips;g.userData.activeClip="";
- const idle=mixer.clipAction(clips[0]);idle.play();g.userData.activeClip="Idle";
- parent.add(g);return g;
+ g.userData.limbs=limbs;g.userData.mixer=mixer;g.userData.clips=clips;g.userData.activeClip="Idle";
+ mixer.clipAction(clips[0]).play();parent.add(g);return g;
 }
 function playAvatarAction(actor,sceneText){
  if(!actor?.userData?.mixer)return;
