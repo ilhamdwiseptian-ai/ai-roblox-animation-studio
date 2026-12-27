@@ -189,7 +189,7 @@ function animateSceneInteraction(t,index){
   actor.position.y=jumping?Math.abs(Math.sin(t*5+i))*.55:Math.abs(Math.sin(t*5+i))*(walking?.045:.025);
   actor.rotation.y=(i===0?-.18:.18)+Math.sin(t*2+i)*.2;
   actor.rotation.z=/berbicara|menjelaskan|menunjuk|memperkenalkan|mengajak/.test(text)?Math.sin(t*4+i)*.1:Math.sin(t*3+i)*.035;
-  const limbs=actor.userData.limbs;if(limbs){
+  const limbs=actor.userData.limbs;if(limbs&&!actor.userData.mixer){
    const swing=walking?Math.sin(t*7+i*Math.PI)*.72:Math.sin(t*2.8+i)*.10;
    limbs.leftLeg.rotation.x=swing;limbs.rightLeg.rotation.x=-swing;
    limbs.leftArm.rotation.x=-swing*.85;limbs.rightArm.rotation.x=swing*.85;
@@ -300,16 +300,40 @@ function block(parent,x,y,z,sx,sy,sz,color){let m=new THREE.Mesh(new THREE.BoxGe
 function tree(parent,x,z,pine=true){let g=new THREE.Group();g.position.set(x,0,z);block(g,0,.65,0,.32,1.3,.32,0x765039);if(pine){for(let i=0;i<3;i++){let m=new THREE.Mesh(new THREE.ConeGeometry(1.0-i*.17,1.55,5),mat(0x246b50));m.position.y=1.65+i*.65;m.castShadow=true;g.add(m)}}else{let m=new THREE.Mesh(new THREE.IcosahedronGeometry(.95,1),mat(0x347c4b));m.position.y=2.2;g.add(m)}parent.add(g);}
 function rock(parent,x,z,scale=1){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(.65*scale,0),mat(0x737d88));m.position.set(x,.35*scale,z);m.scale.set(1,.8,1.15);m.castShadow=true;parent.add(m);}
 function robloxPerson(parent,x,z,shirt=0x20a5a1){
- const g=new THREE.Group();g.position.set(x,0,z);
- block(g,0,1.75,0,.78,.82,.48,0xe9b88d);block(g,0,2.23,0,.82,.2,.51,0x20243a);
- block(g,0,.98,0,.9,1.08,.52,shirt);
- const limbs={};
- limbs.leftLeg=new THREE.Group();limbs.leftLeg.position.set(-.25,.62,0);g.add(limbs.leftLeg);block(limbs.leftLeg,0,-.35,0,.28,.72,.34,0x202b42);
- limbs.rightLeg=new THREE.Group();limbs.rightLeg.position.set(.25,.62,0);g.add(limbs.rightLeg);block(limbs.rightLeg,0,-.35,0,.28,.72,.34,0x202b42);
- limbs.leftArm=new THREE.Group();limbs.leftArm.position.set(-.58,1.42,0);g.add(limbs.leftArm);block(limbs.leftArm,0,-.48,0,.25,1,.28,shirt);
- limbs.rightArm=new THREE.Group();limbs.rightArm.position.set(.58,1.42,0);g.add(limbs.rightArm);block(limbs.rightArm,0,-.48,0,.25,1,.28,shirt);
- block(g,-.16,1.8,.25,.07,.08,.04,0x111827);block(g,.16,1.8,.25,.07,.08,.04,0x111827);
- g.userData.limbs=limbs;parent.add(g);return g;
+ const g=new THREE.Group();g.position.set(x,0,z);g.name="robloxAvatar";
+ const head=new THREE.Group();head.name="head";head.position.set(0,1.75,0);g.add(head);
+ block(head,0,0,0,.78,.82,.48,0xe9b88d);block(head,0,.48,0,.82,.2,.51,0x20243a);
+ // Face: expressive eyes, brows and a small mouth.
+ block(head,-.16,.04,.25,.07,.08,.04,0x111827);block(head,.16,.04,.25,.07,.08,.04,0x111827);
+ block(head,0,-.18,.255,.16,.035,.025,0x9b4c4c);
+ const torso=new THREE.Group();torso.name="torso";torso.position.set(0,.98,0);g.add(torso);block(torso,0,0,0,.9,1.08,.52,shirt);
+ const limbs={head,torso};
+ limbs.leftLeg=new THREE.Group();limbs.leftLeg.name="leftLeg";limbs.leftLeg.position.set(-.25,.62,0);g.add(limbs.leftLeg);block(limbs.leftLeg,0,-.35,0,.28,.72,.34,0x202b42);
+ limbs.rightLeg=new THREE.Group();limbs.rightLeg.name="rightLeg";limbs.rightLeg.position.set(.25,.62,0);g.add(limbs.rightLeg);block(limbs.rightLeg,0,-.35,0,.28,.72,.34,0x202b42);
+ limbs.leftArm=new THREE.Group();limbs.leftArm.name="leftArm";limbs.leftArm.position.set(-.58,1.42,0);g.add(limbs.leftArm);block(limbs.leftArm,0,-.48,0,.25,1,.28,shirt);
+ limbs.rightArm=new THREE.Group();limbs.rightArm.name="rightArm";limbs.rightArm.position.set(.58,1.42,0);g.add(limbs.rightArm);block(limbs.rightArm,0,-.48,0,.25,1,.28,shirt);
+ const mixer=new THREE.AnimationMixer(g),tracks=(name,values,duration)=>new THREE.NumberKeyframeTrack(name,[0,duration*.25,duration*.5,duration*.75,duration],values);
+ const clip=(name,duration,entries)=>new THREE.AnimationClip(name,duration,entries.map(([path,values])=>tracks(path,values,duration)));
+ const walk=[0,.72,0,-.72,0],run=[0,1.12,0,-1.12,0],armWalk=[0,-.55,0,.55,0],armRun=[0,-.9,0,.9,0],still=[0,.04,0,-.04,0];
+ const clips=[
+  clip("Idle",2,[["torso.rotation[z]",[0,.025,0,-.025,0]],["head.rotation[y]",[0,.035,0,-.035,0]],["leftArm.rotation[x]",still],["rightArm.rotation[x]",still]]),
+  clip("Walk",.9,[["leftLeg.rotation[x]",walk],["rightLeg.rotation[x]",walk.map(v=>-v)],["leftArm.rotation[x]",armWalk],["rightArm.rotation[x]",armWalk.map(v=>-v)],["torso.rotation[z]",[0,.035,0,-.035,0]]]),
+  clip("Run",.55,[["leftLeg.rotation[x]",run],["rightLeg.rotation[x]",run.map(v=>-v)],["leftArm.rotation[x]",armRun],["rightArm.rotation[x]",armRun.map(v=>-v)],["torso.rotation[x",[-.08,-.14,-.08,-.02,-.08]]]),
+  clip("Talk",1.1,[["rightArm.rotation[x]",[-.8,-1.05,-.72,-1.05,-.8]],["leftArm.rotation[x]",[.08,.15,.08,.15,.08]],["head.rotation[y]",[0,.12,0,-.12,0]]]),
+  clip("Wave",.8,[["rightArm.rotation[x]",[-2.1,-2.45,-1.8,-2.45,-2.1]],["rightArm.rotation[z]",[0,.18,-.18,.18,0]],["head.rotation[y]",[0,.12,0,-.12,0]]]),
+  clip("Work",1.0,[["rightArm.rotation[x]",[-1.1,-.65,-1.1,-.65,-1.1]],["leftArm.rotation[x]",[-.35,-.15,-.35,-.15,-.35]],["torso.rotation[x",[.08,.18,.08,.18,.08]]]),
+  clip("Jump",.7,[["leftLeg.rotation[x]",[-.35,-.65,-.35,.15,-.35]],["rightLeg.rotation[x]",[.35,.65,.35,-.15,.35]],["leftArm.rotation[x",[-1.6,-2,-1.6,-1.2,-1.6]],["rightArm.rotation[x",[-1.6,-2,-1.6,-1.2,-1.6]]])
+ ];
+ g.userData.limbs=limbs;g.userData.mixer=mixer;g.userData.clips=clips;g.userData.activeClip="";
+ const idle=mixer.clipAction(clips[0]);idle.play();g.userData.activeClip="Idle";
+ parent.add(g);return g;
+}
+function playAvatarAction(actor,sceneText){
+ if(!actor?.userData?.mixer)return;
+ const text=String(sceneText||"").toLowerCase(),clips=actor.userData.clips||[];
+ const pattern=/lari|mengejar|melarikan|berlari/.test(text)?/run/i:/melompat|loncat/.test(text)?/jump/i:/melambai|menyapa|melambaikan/.test(text)?/wave/i:/menanam|menyiram|memeriksa|mengambil|memanen|memberi pakan|memungut|bekerja|membersihkan/.test(text)?/work/i:/berbicara|menjelaskan|berdialog|bertemu|mengajak|menyerahkan|membantu/.test(text)?/talk/i:/berjalan|perjalanan|menuju|pergi|berangkat|menyeberang/.test(text)?/walk/i:/idle/i;
+ const next=clips.find(c=>pattern.test(c.name))||clips[0];if(actor.userData.activeClip===next.name)return;
+ actor.userData.mixer.stopAllAction();const action=actor.userData.mixer.clipAction(next);action.reset().fadeIn(.18).play();actor.userData.activeClip=next.name;
 }
 function addAsset(id,parent,x,z){let g=new THREE.Group();g.position.set(x,0,z);switch(id){
 case"cow":case"sheep":case"chicken":case"rooster":case"goat":case"pig":case"horse":case"duck":case"dog":case"cat":{
@@ -494,7 +518,7 @@ function makePreviewScene(index){
  const a=importedPreviewCharacters[0]||robloxPerson(root,-1.15,1.1,0x20a5a1),b=importedPreviewCharacters[1]||robloxPerson(root,1.15,1.5,0xe0a13b);
  importedPreviewCharacters.forEach(model=>{if(model&&model.parent!==root)root.add(model);});
  preview3D.actors=[a,b];preview3D.lastIndex=index;
- directImportedAnimation(text);
+ preview3D.actors.forEach(actor=>{if(actor.userData?.isImportedCharacter)directImportedAnimation(text);else playAvatarAction(actor,text);});
  preview3D.camera.position.set(8,6.8,11);preview3D.camera.lookAt(0,1,0);
  $("scene3dCaption").textContent="SCENE "+String(index+1).padStart(2,"0")+" / "+scenes.length+" · "+s.title+" — "+(s.dialogue||"").replace(/^[^:]{1,24}:\s*/,"");
  return true;
@@ -505,7 +529,7 @@ function renderPreview3D(t,index){
  const phase=t*2.3;
  animateSceneInteraction(t,index);
  const cam=preview3D.camera;
- importedPreviewCharacters.forEach(model=>model?.userData?.mixer?.update(1/60));
+ preview3D.actors.forEach(actor=>actor?.userData?.mixer?.update(1/60));
  preview3D.root.children.forEach(o=>{if(o.userData?.kind==="animal"){o.position.y=.04+Math.abs(Math.sin(t*2.4+o.position.x))*0.07;o.rotation.y=Math.sin(t*.9+o.position.z)*.16;}});
  preview3D.renderer.render(preview3D.scene,cam);
 }
