@@ -245,7 +245,7 @@ function speakSceneAt(index){
 function animateSceneInteraction(t,index){
  const s=scenes[index]||{},text=(s.title+" "+s.action+" "+(s.assets||"")).toLowerCase(),actors=preview3D.actors;if(!actors.length)return;
  const len=Math.max(1,Number(s.seconds)||duration/Math.max(1,scenes.length)),phase=Math.max(0,Math.min(1,(t-sceneStartAt(index))/len));
- const run=/lari|berlari|mengejar|melarikan/.test(text),walk=/berjalan|perjalanan|menuju|menyeberang|mendekat/.test(text),jump=/melompat|loncat|terbang/.test(text),fight=/bertarung|menyerang|memukul|duel|menghindar/.test(text),work=/menanam|menyiram|memanen|memeriksa|mengambil|memberi pakan|memperbaiki/.test(text),talk=/berbicara|berdialog|menjelaskan|menyapa|bertemu/.test(text),rescue=/menolong|menyelamatkan|mengangkat|evakuasi/.test(text);
+ const run=/lari|berlari|mengejar|melarikan/.test(text),walk=/berjalan|perjalanan|menuju|menyeberang|mendekat/.test(text),jump=/melompat|loncat|terbang/.test(text),fight=/bertarung|menyerang|memukul|duel|menghindar/.test(text),work=/menanam|menyiram|memanen|memeriksa|pengecekan|mengecek|mengambil|memberi pakan|memperbaiki/.test(text),talk=/berbicara|berdialog|menjelaskan|menyapa|bertemu/.test(text),rescue=/menolong|menyelamatkan|mengangkat|evakuasi/.test(text);
  actors.forEach((actor,i)=>{
   const side=i===0?-1:1,base=i===0?-1.7:1.7,cycle=t*(run?10:walk?6:2.2)+i*Math.PI;
   const stride=Math.sin(cycle),bob=Math.abs(Math.sin(cycle*1.0))*(run?.12:walk?.055:.025);
@@ -278,7 +278,7 @@ function animateSceneInteraction(t,index){
  else if(index%3===1){dist=8;height=4.8;}
  const desired=new THREE.Vector3(targetX+Math.sin(orbit)*dist*.62,height,targetZ+Math.cos(orbit)*dist);
  cam.position.lerp(desired,.045);cam.lookAt(targetX,targetY,targetZ);
- preview3D.ambient?.forEach(item=>{if(item.type==="tree")item.object.rotation.z=Math.sin(t*.8+item.phase)*.025;if(item.type==="firelight")item.object.intensity=1.6+Math.sin(t*11)*.55;if(item.type==="particles")item.object.rotation.y=t*.025;if(item.type==="rain")item.object.position.y=-((t*5)%3);});
+ preview3D.ambient?.forEach(item=>{if(item.type==="tree")item.object.rotation.z=Math.sin(t*.8+item.phase)*.025;if(item.type==="firelight")item.object.intensity=1.6+Math.sin(t*11)*.55;if(item.type==="particles")item.object.rotation.y=t*.025;if(item.type==="rain")item.object.position.y=-((t*5)%3);if(item.type==="beetle"){item.object.position.x+=Math.sin(t*1.8+item.phase)*.002;item.object.position.y=.96+Math.sin(t*5+item.phase)*.08;item.object.rotation.y=t*.9+item.phase;}});
 }
 $("play").onclick=()=>{
  if(!scenes.length)return alert("Generate scene dulu.");
@@ -754,6 +754,36 @@ function buildCinematicEnvironment(index,text){
  if(/angin|badai|hujan|storm|kabut/.test(text)){const rainGeo=new THREE.BufferGeometry(),arr=new Float32Array(360*3);for(let i=0;i<360;i++){arr[i*3]=(rand(i+500)-.5)*18;arr[i*3+1]=rand(i+600)*10+2;arr[i*3+2]=(rand(i+700)-.5)*18;}rainGeo.setAttribute("position",new THREE.BufferAttribute(arr,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xb8d5ed,size:.035,transparent:true,opacity:.7}));root.add(rain);ambient.push({type:"rain",object:rain});}
  preview3D.ambient=ambient;
 }
+function buildCornField(root,index){
+ const rows=7,cols=9,field=new THREE.Group();field.name="cornField";
+ const soil=new THREE.Mesh(new THREE.PlaneGeometry(13,13),new THREE.MeshStandardMaterial({color:0x765438,roughness:1}));soil.rotation.x=-Math.PI/2;soil.position.set(0,.035,-1);field.add(soil);
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const x=(c-4)*1.35,z=(r-3)*1.55-1;
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,1.45,7),new THREE.MeshStandardMaterial({color:0x39813a,roughness:.9}));
+  stem.position.set(x,.76,z);stem.castShadow=true;field.add(stem);
+  for(let side of [-1,1]){
+   const leaf=new THREE.Mesh(new THREE.ConeGeometry(.16,.95,5),new THREE.MeshStandardMaterial({color:side===-1?0x4f9b3e:0x347a37,roughness:.9}));
+   leaf.position.set(x+side*.24,.72,z);leaf.rotation.z=side*.9;leaf.rotation.x=Math.PI/2;leaf.scale.set(1,.42,1);field.add(leaf);
+  }
+  const cob=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.48,8),new THREE.MeshStandardMaterial({color:0xf0c83d,roughness:.8}));
+  cob.position.set(x+.13,1.02,z+.05);cob.rotation.z=-.3;field.add(cob);
+  const husk=new THREE.Mesh(new THREE.ConeGeometry(.18,.65,6),new THREE.MeshStandardMaterial({color:0x4d963e}));
+  husk.position.set(x+.13,.88,z+.05);husk.rotation.z=.25;field.add(husk);
+ }
+ root.add(field);
+ const bugs=[];
+ for(let i=0;i<8;i++){
+  const bug=new THREE.Group();const shell=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshStandardMaterial({color:0x252b1d,roughness:.45}));
+  shell.scale.set(1.35,.72,1);bug.add(shell);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.065,8,6),new THREE.MeshStandardMaterial({color:0x171b13}));head.position.z=.15;bug.add(head);
+  for(let k=-1;k<=1;k+=2)for(let side of [-1,1]){
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.22,5),new THREE.MeshStandardMaterial({color:0x171b13}));
+   leg.position.set(side*.12,-.08,k*.07);leg.rotation.z=side*.65;bug.add(leg);
+  }
+  bug.position.set(-4+(i%4)*2.6,.96,-4+Math.floor(i/4)*4);bug.userData.phase=i*1.7;root.add(bug);bugs.push(bug);
+ }
+ preview3D.ambient=(preview3D.ambient||[]).concat(bugs.map(object=>({type:"beetle",object,phase:object.userData.phase})));
+}
 function makePreviewScene(index){
  if(!setupPreview3D())return false;
  const s=scenes[index]||{},root=preview3D.root,text=(s.title+" "+s.action+" "+(s.assets||"")+" "+$("theme").value).toLowerCase();
@@ -815,6 +845,7 @@ function makePreviewScene(index){
  preview3D.actors.filter(actor=>!actor.userData?.isImportedCharacter).forEach(actor=>playAvatarAction(actor,text));
  preview3D.camera.position.set(8,6.8,11);preview3D.camera.lookAt(0,1,0);
  buildCinematicEnvironment(index,text);
+ if(/jagung|corn|kumbang|ulat|hama|ladang jagung/.test(text))buildCornField(root,index);
  $("scene3dCaption").textContent="SCENE "+String(index+1).padStart(2,"0")+" / "+scenes.length+" · "+s.title+" — "+(s.dialogue||"").replace(/^[^:]{1,24}:\s*/,"");
  return true;
 }
