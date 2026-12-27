@@ -226,6 +226,9 @@ function animateSceneInteraction(t,index){
  const cam=preview3D.camera;
  if(/berdialog|berbicara|bertemu|menjelaskan/.test(text)){cam.position.set(5.2,4.1,7.2);cam.lookAt(0,1.35,0);}
  else if(/lari|mengejar|melarikan|perjalanan|berjalan/.test(text)){cam.position.set(7+Math.sin(t*1.4)*2,5.2,8+Math.cos(t)*1.8);cam.lookAt(0,1,0);}
+ else if(index%4===1){cam.position.set(10,5.5,5);cam.lookAt(0,1,0);}
+ else if(index%4===2){cam.position.set(4.8,3.4,6.5);cam.lookAt(0,1.5,0);}
+ else if(index%4===3){cam.position.set(7,9,9);cam.lookAt(0,0,0);}
  else {cam.position.set(8+Math.sin(t*.5)*1.2,6.8,11+Math.cos(t*.4)*1.2);cam.lookAt(0,1,0);}
 }
 $("play").onclick=()=>{
@@ -236,11 +239,11 @@ $("play").onclick=()=>{
  const host=$("scene3dPreview");if(host.clientWidth===0){setTimeout(()=>$("play").click(),250);return;}
  const start=performance.now();let last=-1;
  const frame=now=>{
-  const t=(now-start)/1000,index=Math.min(scenes.length-1,Math.floor(t/(duration/scenes.length)));
+  const t=(now-start)/1000,index=sceneIndexAt(t);
   if(index!==last){last=index;makePreviewScene(index);playSfx(scenes[index].sfx);speakSceneAt(index);}
-  renderPreview3D(t,index);animateSceneInteraction(t,index);
-  $("progressBar").style.width=Math.min(100,t/duration*100)+"%";
-  $("timeLabel").textContent=fmt(Math.min(t,duration))+" / "+fmt(duration);
+  renderPreview3D(t,index);updateTimelinePlayback(t,index);
+  $("progressBar").style.width=Math.min(100,t/sceneTotalDuration()*100)+"%";
+  $("timeLabel").textContent=fmt(Math.min(t,sceneTotalDuration()))+" / "+fmt(sceneTotalDuration());
   if(t<sceneTotalDuration())raf=requestAnimationFrame(frame);
   else{raf=null;stopSfx();if("speechSynthesis"in window)speechSynthesis.cancel();$("scene3dCaption").textContent="Preview 3D dan dialog selesai. Tekan Putar preview untuk mengulang.";}
  };
