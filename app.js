@@ -395,6 +395,51 @@ $("stopAiVoice")?.addEventListener("click",()=>{const p=$("aiVoicePlayer");if(p)
 
 // Integrated real-time 3D storyboard preview (mobile-friendly procedural Roblox scene).
 let preview3D={renderer:null,scene:null,camera:null,root:null,actors:[],ready:false,lastIndex:-1};
+// Imported rigged characters are kept between scene changes.
+let importedPreviewCharacters=[null,null], importedPreviewMixers=[];
+function loadPreviewCharacter(file,index){
+ if(!file)return;
+ if(!window.THREE||!THREE.GLTFLoader)return alert("GLTF Loader belum siap. Refresh halaman.");
+ const status=$("previewActor"+(index?"B":"A")+"Status");
+ status.textContent="Memuat model dan animasi…";
+ const url=URL.createObjectURL(file),loader=new THREE.GLTFLoader();
+ loader.load(url,gltf=>{
+  URL.revokeObjectURL(url);
+  const model=gltf.scene;
+  model.scale.setScalar(1.35);
+  model.position.set(index?1.4:-1.4,0,index?1.3:1.0);
+  model.userData.isImportedCharacter=true;
+  model.userData.clips=gltf.animations||[];
+  model.userData.mixer=new THREE.AnimationMixer(model);
+  if(preview3D.ready){
+   const previous=importedPreviewCharacters[index];
+   if(previous&&previous.parent)previous.parent.remove(previous);
+   preview3D.root.add(model);
+  }
+  importedPreviewCharacters[index]=model;
+  if(!gltf.animations?.length)status.textContent="Model dimuat · tidak ada animation clips";
+  else status.textContent="Siap · "+gltf.animations.length+" animasi: "+gltf.animations.map(a=>a.name).slice(0,5).join(", ");
+  $("rigStatus").textContent="Model rigged "+(index?"B":"A")+" berhasil dimuat. "+(importedPreviewCharacters.every(Boolean)?"Dua pemeran siap.":"Impor pemeran lainnya untuk hasil terbaik.");
+  if(preview3D.ready){makePreviewScene(Math.max(0,preview3D.lastIndex));}
+ },undefined,error=>{
+  URL.revokeObjectURL(url);status.textContent="Gagal memuat model. Pastikan file GLB/GLTF valid.";
+  console.error(error);
+ });
+}
+$("previewActorA")?.addEventListener("change",e=>loadPreviewCharacter(e.target.files?.[0],0));
+$("previewActorB")?.addEventListener("change",e=>loadPreviewCharacter(e.target.files?.[0],1));
+function directImportedAnimation(sceneText){
+ const text=sceneText.toLowerCase();
+ importedPreviewCharacters.forEach(model=>{
+  if(!model?.userData?.mixer)return;
+  const clips=model.userData.clips||[];
+  if(!clips.length)return;
+  const pattern=/lari|mengejar|berlari/.test(text)?/run|jog|sprint/i:/berjalan|perjalanan|menuju|menanam|menyiram|memanen/.test(text)?/walk|move/i:/melambai|menyapa|memperkenalkan/.test(text)?/wave|greet/i:/berbicara|menjelaskan|berdialog/.test(text)?/talk|speak|gesture/i:/duduk|istirahat/.test(text)?/sit|idle/i:/idle|stand|breath/i;
+  const clip=clips.find(c=>pattern.test(c.name))||clips[0];
+  model.userData.mixer.stopAllAction();
+  const action=model.userData.mixer.clipAction(clip);action.reset().fadeIn(.2).play();
+ });
+}
 function setupPreview3D(){
  const host=$("scene3dPreview");if(!host||!window.THREE)return false;
  if(preview3D.ready)return true;
@@ -416,8 +461,11 @@ function setupPreview3D(){
 }
 function clearPreviewWorld(){
  const root=preview3D.root;if(!root)return;
- while(root.children.length>1){const o=root.children[root.children.length-1];root.remove(o);o.traverse?.(n=>{if(n.geometry)n.geometry.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose();}})}
- preview3D.actors=[];
+ for(let i=root.children.length-1;i>=1;i--){
+  const o=root.children[i];if(o.userData?.isImportedCharacter)continue;
+  root.remove(o);o.traverse?.(n=>{if(n.geometry)n.geometry.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose();}});
+ }
+ preview3D.actors=importedPreviewCharacters.filter(Boolean);
 }
 function makePreviewScene(index){
  if(!setupPreview3D())return false;
@@ -443,8 +491,10 @@ function makePreviewScene(index){
  for(let n=0;n<6;n++){const side=n%2?1:-1,z=-6+n*2.4;if(!urban&&!water)addAsset(n%3===0?"oak":"pine",root,side*5.6,z);else if(urban&&n%2===0)addAsset("house",root,side*6,z);}
  if(/menanam|menyiram|memanen|sawah|ladang|kebun/.test(text)){for(let row=0;row<3;row++)for(let col=0;col<5;col++)block(root,-4+col*2,.35,-3+row*1.7,.12,.7,.12,0x398b48);}
  if(/sungai|air|pantai|laut/.test(text)){const waterPlane=new THREE.Mesh(new THREE.PlaneGeometry(5,16),mat(0x3e9fbd));waterPlane.rotation.x=-Math.PI/2;waterPlane.position.set(5,.025,0);root.add(waterPlane);}
- const a=robloxPerson(root,-1.15,1.1,0x20a5a1),b=robloxPerson(root,1.15,1.5,0xe0a13b);
+ const a=importedPreviewCharacters[0]||robloxPerson(root,-1.15,1.1,0x20a5a1),b=importedPreviewCharacters[1]||robloxPerson(root,1.15,1.5,0xe0a13b);
+ importedPreviewCharacters.forEach(model=>{if(model&&model.parent!==root)root.add(model);});
  preview3D.actors=[a,b];preview3D.lastIndex=index;
+ directImportedAnimation(text);
  preview3D.camera.position.set(8,6.8,11);preview3D.camera.lookAt(0,1,0);
  $("scene3dCaption").textContent="SCENE "+String(index+1).padStart(2,"0")+" / "+scenes.length+" · "+s.title+" — "+(s.dialogue||"").replace(/^[^:]{1,24}:\s*/,"");
  return true;
@@ -455,6 +505,7 @@ function renderPreview3D(t,index){
  const phase=t*2.3;
  animateSceneInteraction(t,index);
  const cam=preview3D.camera;
+ importedPreviewCharacters.forEach(model=>model?.userData?.mixer?.update(1/60));
  preview3D.root.children.forEach(o=>{if(o.userData?.kind==="animal"){o.position.y=.04+Math.abs(Math.sin(t*2.4+o.position.x))*0.07;o.rotation.y=Math.sin(t*.9+o.position.z)*.16;}});
  preview3D.renderer.render(preview3D.scene,cam);
 }
