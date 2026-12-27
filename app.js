@@ -375,7 +375,7 @@ function mat(color,rough=.9){return new THREE.MeshStandardMaterial({color,roughn
 function block(parent,x,y,z,sx,sy,sz,color){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function tree(parent,x,z,pine=true){let g=new THREE.Group();g.position.set(x,0,z);block(g,0,.65,0,.32,1.3,.32,0x765039);if(pine){for(let i=0;i<3;i++){let m=new THREE.Mesh(new THREE.ConeGeometry(1.0-i*.17,1.55,5),mat(0x246b50));m.position.y=1.65+i*.65;m.castShadow=true;g.add(m)}}else{let m=new THREE.Mesh(new THREE.IcosahedronGeometry(.95,1),mat(0x347c4b));m.position.y=2.2;g.add(m)}parent.add(g);}
 function rock(parent,x,z,scale=1){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(.65*scale,0),mat(0x737d88));m.position.set(x,.35*scale,z);m.scale.set(1,.8,1.15);m.castShadow=true;parent.add(m);}
-function robloxPerson(parent,x,z,shirt=0x20a5a1){
+function robloxPerson(parent,x,z,shirt=0x20a5a1,role='hero'){
  const g=new THREE.Group();g.position.set(x,0,z);g.name="robloxAvatar";
  const head=new THREE.Group();head.name="head";head.position.set(0,1.75,0);g.add(head);
  block(head,0,0,0,.78,.82,.48,0xe9b88d);block(head,0,.48,0,.82,.2,.51,0x20243a);
@@ -383,6 +383,23 @@ function robloxPerson(parent,x,z,shirt=0x20a5a1){
  block(head,-.16,.04,.25,.07,.08,.04,0x111827);block(head,.16,.04,.25,.07,.08,.04,0x111827);
  block(head,0,-.18,.255,.16,.035,.025,0x9b4c4c);
  const torso=new THREE.Group();torso.name="torso";torso.position.set(0,.98,0);g.add(torso);block(torso,0,0,0,.9,1.08,.52,shirt);
+ // Distinct silhouettes and costume details for story roles.
+ if(role==="hero"){
+  block(head,0,-.02,.29,.82,.24,.12,0x263b68); // eye mask
+  block(torso,0,.12,.29,.28,.34,.08,0xf6d365); // chest emblem
+  block(g,0,1.05,-.34,.92,1.15,.12,0xb52b3b); // cape
+  block(torso,-.37,-.28,.29,.12,.3,.08,0xf6d365);
+  block(torso,.37,-.28,.29,.12,.3,.08,0xf6d365);
+ }else if(role==="villain"){
+  block(head,0,.02,.29,.84,.16,.12,0x3a174c);
+  block(head,-.27,.25,.12,.18,.22,.24,0x7d334f);
+  block(head,.27,.25,.12,.18,.22,.24,0x7d334f);
+  block(torso,0,.05,.3,.48,.18,.1,0x7c2b42);
+  block(g,0,1.15,-.34,1.05,.7,.18,0x29233d);
+ }else{
+  block(head,0,-.02,.29,.82,.2,.1,0x1c354a);
+  block(torso,0,.1,.29,.2,.24,.08,0x5ce1d0);
+ }
  const limbs={head,torso};
  limbs.leftLeg=new THREE.Group();limbs.leftLeg.name="leftLeg";limbs.leftLeg.position.set(-.25,.62,0);g.add(limbs.leftLeg);block(limbs.leftLeg,0,-.35,0,.28,.72,.34,0x202b42);
  limbs.rightLeg=new THREE.Group();limbs.rightLeg.name="rightLeg";limbs.rightLeg.position.set(.25,.62,0);g.add(limbs.rightLeg);block(limbs.rightLeg,0,-.35,0,.28,.72,.34,0x202b42);
@@ -664,7 +681,8 @@ function makePreviewScene(index){
  for(let n=0;n<6;n++){const side=n%2?1:-1,z=-6+n*2.4;if(!urban&&!water)addAsset(n%3===0?"oak":"pine",root,side*5.6,z);else if(urban&&n%2===0)addAsset("house",root,side*6,z);}
  if(/menanam|menyiram|memanen|sawah|ladang|kebun/.test(text)){for(let row=0;row<3;row++)for(let col=0;col<5;col++)block(root,-4+col*2,.35,-3+row*1.7,.12,.7,.12,0x398b48);}
  if(/sungai|air|pantai|laut/.test(text)){const waterPlane=new THREE.Mesh(new THREE.PlaneGeometry(5,16),mat(0x3e9fbd));waterPlane.rotation.x=-Math.PI/2;waterPlane.position.set(5,.025,0);root.add(waterPlane);}
- const a=importedPreviewCharacters[0]||robloxPerson(root,-1.15,1.1,0x20a5a1),b=importedPreviewCharacters[1]||robloxPerson(root,1.15,1.5,0xe0a13b);
+ const isHero=/superhero|super hero|pahlawan|hero|superman|batman|spiderman|spider-man|iron man|avenger|penyelamat|penjahat|villain|robot raksasa/.test(text);
+ const a=importedPreviewCharacters[0]||robloxPerson(root,-1.15,1.1,isHero?0x1769d2:0x20a5a1,isHero?"hero":"hero"),b=importedPreviewCharacters[1]||robloxPerson(root,1.15,1.5,isHero?0x4a1f58:0xe0a13b,isHero?"villain":"partner");
  importedPreviewCharacters.forEach(model=>{if(model&&model.parent!==root)root.add(model);});
  preview3D.actors=[a,b];preview3D.lastIndex=index;
  downloadStoryAssets(index);
