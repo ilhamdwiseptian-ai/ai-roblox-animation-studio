@@ -120,24 +120,33 @@ $("generate").onclick=()=>{
 $("generateSmart")?.addEventListener("click",async()=>{
  const theme=$("theme").value.trim(),endpoint=$("voiceWorkerUrl")?.value.trim(),btn=$("generateSmart"),status=$("aiDirectorStatus")||$("projectStatus");
  if(!theme){status.textContent="⚠️ Isi tema cerita terlebih dahulu.";return;}
- if(!endpoint||!/^https:\/\/.+workers\.dev\/?$/i.test(endpoint)){status.textContent="⚠️ Tombol belum dapat menjalankan AI. Tempel URL Cloudflare Worker (akhiran workers.dev) pada kolom tepat di atas tombol ini.";return;}
- btn.disabled=true;btn.textContent="⏳ AI Director sedang bekerja…";
+ btn.disabled=true;btn.textContent="⏳ Hybrid AI sedang bekerja…";
  // Clear previous storyboard and its cached scene voices before generating a new project.
  if(typeof generatedSceneAudio!=="undefined"){generatedSceneAudio.forEach(url=>{if(url)URL.revokeObjectURL(url)});generatedSceneAudio=[];}
  scenes=[];timelineSelectedScene=0;renderScenes();draw(0);
  $("sceneCount").textContent="Menunggu cerita baru…";
- status.textContent="Tema baru: "+theme+". Storyboard sebelumnya dikosongkan. Menghubungi Gemini…";
+ status.textContent="Tema baru: "+theme+". Mencoba Cloud AI; jika tidak tersedia, beralih ke Local AI di perangkat…";
  try{
-  const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"story",theme,genre:$("genre").value,concept:$("concept").value,duration:Number($("duration").value),cast:charDescription(),reference:referenceNotes})});
-  const data=await res.json();if(!res.ok||!data.story)throw new Error(data.error||"AI Director gagal membuat cerita.");
+  const request={mode:"story",theme,genre:$("genre").value,concept:$("concept").value,duration:Number($("duration").value),cast:charDescription(),reference:referenceNotes};
+  let data=null,engine="Local Story Engine";
+  if(endpoint&&/^https:\/\/.+workers\.dev\/?$/i.test(endpoint)){
+   try{const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)});const cloud=await res.json();if(!res.ok||!cloud.story)throw new Error(cloud.error||"Cloud AI tidak tersedia.");data=cloud;engine="Gemini Cloud + Google Search";}
+   catch(cloudError){status.textContent="Cloud AI tidak tersedia ("+String(cloudError.message||cloudError).slice(0,150)+"). Beralih ke Local AI…";}
+  }
+  if(!data&&window.AndroidLocalAI&&typeof window.AndroidLocalAI.generateStory==="function"){
+   try{const local=await window.AndroidLocalAI.generateStory(JSON.stringify(request));data=typeof local==="string"?JSON.parse(local):local;engine="Bundled Android AI Model";}
+   catch(nativeError){console.warn("Bundled Android model unavailable:",nativeError);}
+  }
+  if(!data&&window.LocalStoryboardEngine){data={story:window.LocalStoryboardEngine.generateStory(request),researchSummary:"Mode offline: storyboard dibuat oleh Local Story Engine. Riset web tidak tersedia tanpa internet."};engine="Local Offline Engine";}
+  if(!data||!data.story)throw new Error("Cloud AI dan Local AI tidak tersedia. Periksa apakah local-ai.js berhasil dimuat.");
   const story=data.story;
   const researchPanel=$("researchPanel"),researchSummary=$("researchSummary"),researchSources=$("researchSources");
   if(researchPanel){researchPanel.classList.remove("hidden");if(researchSummary)researchSummary.textContent=data.researchSummary||"Riset web tidak mengembalikan ringkasan.";if(researchSources){researchSources.replaceChildren();(data.researchSources||[]).forEach(src=>{const link=document.createElement("a");link.href=src.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=src.title||src.url;researchSources.appendChild(link);});}}
   const items=story.scenes.slice(0,30),total=items.length;duration=Number($("duration").value);const rawSceneSeconds=items.map(x=>Math.max(1,Number(x.seconds)||duration/total));const rawSecondsTotal=rawSceneSeconds.reduce((a,b)=>a+b,0);
   scenes=items.map((x,i)=>({n:i+1,title:String(x.title||("Scene "+(i+1))),seconds:rawSceneSeconds[i]*duration/rawSecondsTotal,concept:$("concept").value,action:String(x.action||"")+ " Kamera: "+String(x.camera||"cinematic medium shot")+". Gerakan: "+String(x.motion||"natural character acting")+". Lokasi dan aset harus sesuai tema: "+theme+".",assets:Array.isArray(x.assets)?x.assets.join(", "):String(x.assets||""),sfx:String(x.sfx||"wind"),dialogue:String(x.dialogue||""),voiceStyle:currentConcept().voice,visualStyle:"Roblox 3D story-specific cinematic animation",prompt:"Roblox 3D animation. Tema: "+theme+". Scene "+(i+1)+": "+String(x.title||"")+". Aksi: "+String(x.action||"")+". Kamera: "+String(x.camera||"")+". Gerakan: "+String(x.motion||"")+". Aset: "+(Array.isArray(x.assets)?x.assets.join(", "):String(x.assets||""))+". Jaga konsistensi karakter: "+charDescription()+". No unrelated environment, no text, no watermark."}));
-  timelineSelectedScene=0;renderScenes();draw(0);$("sceneCount").textContent=total+" scene · "+duration+" detik · AI Director";status.textContent="✓ "+(story.title||"Cerita AI selesai")+". "+(story.logline||"Storyboard dibuat oleh Gemini AI.")+" Model: "+(data.model||"Gemini")+". Buka tab Scene editor untuk melihat hasil.";goTab("scenes");renderAssets();
- }catch(e){status.textContent="❌ AI Director: "+(e.message||"Terjadi kesalahan")+". Pastikan Worker sudah di-deploy, Secret GEMINI_API_KEY terpasang, dan koneksi internet aktif.";}
- finally{btn.disabled=false;btn.textContent="🧠 Generate dengan AI Director (Gemini)";}
+  timelineSelectedScene=0;renderScenes();draw(0);$("sceneCount").textContent=total+" scene · "+duration+" detik · AI Director";status.textContent="✓ "+(story.title||"Storyboard selesai")+". "+(story.logline||"Cerita berhasil dibuat.")+" Mesin: "+engine+". "+(engine==="Local Offline Engine"?"Mode offline aktif; riset internet tidak dilakukan.":"")+" Buka tab Scene editor untuk melihat hasil.";goTab("scenes");renderAssets();
+ }catch(e){status.textContent="❌ Hybrid AI: "+(e.message||"Terjadi kesalahan")+". Local Story Engine juga tidak tersedia.";}
+ finally{btn.disabled=false;btn.textContent="🧠 Buat dengan Hybrid AI";}
 });
 $("readReference")?.addEventListener("click",async()=>{
  const url=$("referenceUrl").value.trim(),endpoint=$("voiceWorkerUrl")?.value.trim();
