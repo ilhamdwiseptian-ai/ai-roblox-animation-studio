@@ -844,21 +844,72 @@ async function downloadStoryAssets(i){
 
 
 function buildCinematicEnvironment(index,text){
- const root=preview3D.root,night=/malam|gelap|misteri|seram|badai/.test(text),water=/laut|pantai|sungai|danau|air terjun/.test(text),urban=/kota|gedung|sekolah|jalan|pasar/.test(text);
- const ground=root.children[0];if(ground?.material)ground.material.color.set(urban?0x555d69:water?0x4a7f79:0x536b48);
- preview3D.sun.intensity=night?0.55:2.25;preview3D.sun.color.set(night?0x9cb8ff:0xffe3b1);preview3D.hemi.intensity=night?.5:1.15;
- const ambient=[];
- const makeTree=(x,z,scale=1)=>{const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*scale,.25*scale,1.7*scale,8),new THREE.MeshStandardMaterial({color:0x64442e,roughness:1}));trunk.position.set(x,.85*scale,z);trunk.castShadow=true;root.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05*scale,1),new THREE.MeshStandardMaterial({color:0x326b48,roughness:.92}));crown.position.set(x,2.05*scale,z);crown.castShadow=true;root.add(crown);ambient.push({type:"tree",object:crown,phase:x*.7+z});};
- const rand=(n)=>{const x=Math.sin((index+1)*127.1+n*311.7)*43758.5453;return x-Math.floor(x)};
- for(let n=0;n<14;n++){const x=(rand(n)-.5)*25,z=(rand(n+40)-.5)*25;if(Math.abs(x)<4&&Math.abs(z)<5)continue;if(!urban&&!water)makeTree(x,z,.7+rand(n+80)*.7);}
- const path=new THREE.Mesh(new THREE.PlaneGeometry(3.2,32),new THREE.MeshStandardMaterial({color:urban?0x555b66:0x9a8665,roughness:1}));path.rotation.x=-Math.PI/2;path.position.set(0,.025,0);root.add(path);
- const particleCount=night?240:160,positions=new Float32Array(particleCount*3);
- for(let i=0;i<particleCount;i++){positions[i*3]=(rand(i+120)-.5)*24;positions[i*3+1]=.5+rand(i+220)*7;positions[i*3+2]=(rand(i+320)-.5)*24;}
+ const root=preview3D.root,keys=analyzeTheme(text),night=/malam|gelap|misteri|seram|badai/.test(text);
+ const palettes={
+  mountain:{sky:0x73b9ed,ground:0x6d9b55,sun:0xffd18b,fill:0x64c7ff,accent:0xf6c85f},
+  farm:{sky:0x72c8f4,ground:0x78b94d,sun:0xffdc72,fill:0x75d7c2,accent:0xffd447},
+  forest:{sky:0x83c9ed,ground:0x3f9b63,sun:0xffd77b,fill:0x67d5a5,accent:0xf0a8d0},
+  city:{sky:0x78b8ed,ground:0x697d91,sun:0xffd17a,fill:0x5dd6e8,accent:0xffa34f},
+  beach:{sky:0x65c8f0,ground:0xf0d18a,sun:0xffdf78,fill:0x38c5d5,accent:0x22a6b3},
+  school:{sky:0x85c9ef,ground:0x72ad63,sun:0xffd878,fill:0x68d9d1,accent:0xf39a55},
+  space:{sky:0x171d52,ground:0x37356f,sun:0xa9a0ff,fill:0x42d9f5,accent:0xff6bd6},
+  fantasy:{sky:0x6550a2,ground:0x55875d,sun:0xffb6e1,fill:0x79dcff,accent:0xffd166},
+  home:{sky:0x8ac8ed,ground:0x7ba76b,sun:0xffd77b,fill:0x7dd8d0,accent:0xf5a66c},
+  food:{sky:0x85c5e9,ground:0xd9a35f,sun:0xffd278,fill:0x72d7c5,accent:0xf16b50},
+  hospital:{sky:0x9ed8ef,ground:0x9bb7ae,sun:0xffe2a0,fill:0x70d9e8,accent:0x56b8a8},
+  sports:{sky:0x75bdea,ground:0x4cae65,sun:0xffd36d,fill:0x5ad7dc,accent:0xff9b52}
+ };
+ const key=keys.find(k=>palettes[k])||"home",p=palettes[key];
+ preview3D.scene.background.set(night?0x202747:p.sky);
+ preview3D.scene.fog.color.set(night?0x26334a:p.sky);
+ preview3D.scene.fog.density=.012;
+ const ground=root.children[0];if(ground?.material){ground.material.color.set(night?0x39465b:p.ground);ground.material.roughness=.92;}
+ preview3D.sun.color.set(night?0x9fbaff:p.sun);preview3D.sun.intensity=night?1.05:3.15;
+ preview3D.hemi.color.set(night?0x9eafff:0xe7f7ff);preview3D.hemi.groundColor.set(p.ground);preview3D.hemi.intensity=night?.8:1.55;
+ preview3D.fill.color.set(p.fill);preview3D.fill.intensity=1.55;
+ const rand=n=>{const x=Math.sin((index+1)*127.1+n*311.7)*43758.5453;return x-Math.floor(x)};
+ const addFlower=(x,z,color)=>{const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.35,5),new THREE.MeshStandardMaterial({color:0x32884a}));stem.position.set(x,.18,z);root.add(stem);const bloom=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),new THREE.MeshStandardMaterial({color,roughness:.55,emissive:color,emissiveIntensity:.08}));bloom.position.set(x,.4,z);root.add(bloom);};
+ if(["forest","mountain","farm","home"].includes(key)){
+  for(let n=0;n<(key==="farm"?5:9);n++){
+   const x=(rand(n)-.5)*23,z=(rand(n+40)-.5)*22;
+   if(Math.abs(x)<4&&Math.abs(z)<5)continue;
+   if(key==="farm"&&n%2===0)continue;
+   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,1.5,8),new THREE.MeshStandardMaterial({color:0x805337}));
+   trunk.position.set(x,.75,z);trunk.castShadow=true;root.add(trunk);
+   const colors=key==="forest"?[0x26a65b,0x42b96d,0x178b58]:[0x36a65b,0x63b94f,0x8ccf5b];
+   const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05+rand(n+8)*.35,1),new THREE.MeshStandardMaterial({color:colors[n%colors.length],roughness:.82}));
+   crown.position.set(x,2,z);crown.castShadow=true;root.add(crown);
+  }
+ }
+ if(key==="farm"||key==="forest"||key==="home"){
+  for(let n=0;n<20;n++)addFlower((rand(n+70)-.5)*19,(rand(n+90)-.5)*17,[0xff6b8a,0xffd166,0xffffff,0xb78cff][n%4]);
+ }
+ if(key==="beach"){
+  const sea=new THREE.Mesh(new THREE.PlaneGeometry(11,26),new THREE.MeshStandardMaterial({color:0x18b8d2,roughness:.24,metalness:.08}));
+  sea.rotation.x=-Math.PI/2;sea.position.set(7,.045,0);root.add(sea);
+  for(let n=0;n<5;n++)addAsset("rock",root,-7+n*1.3,-5+rand(n)*8);
+ }
+ if(key==="city"||key==="school"||key==="hospital"||key==="food"||key==="sports"){
+  const plaza=new THREE.Mesh(new THREE.PlaneGeometry(7,16),new THREE.MeshStandardMaterial({color:key==="sports"?0x369c59:0x8a9aa9,roughness:.9}));
+  plaza.rotation.x=-Math.PI/2;plaza.position.set(0,.035,-1);root.add(plaza);
+ }
+ if(key==="space"){
+  const stars=new THREE.BufferGeometry(),arr=new Float32Array(450*3);
+  for(let i=0;i<450;i++){arr[i*3]=(rand(i+100)-.5)*35;arr[i*3+1]=3+rand(i+200)*15;arr[i*3+2]=(rand(i+300)-.5)*35;}
+  stars.setAttribute("position",new THREE.BufferAttribute(arr,3));
+  root.add(new THREE.Points(stars,new THREE.PointsMaterial({color:0xffffff,size:.09,transparent:true,opacity:.95})));
+ }
+ const pathColor=key==="beach"?0xf2d18c:key==="city"?0x4b5668:key==="farm"?0xb58b55:key==="space"?0x6e6ab5:0xc7b58c;
+ if(key!=="space"){
+  const path=new THREE.Mesh(new THREE.PlaneGeometry(2.2,23),new THREE.MeshStandardMaterial({color:pathColor,roughness:1}));
+  path.rotation.x=-Math.PI/2;path.position.set(0,.025,0);root.add(path);
+ }
+ const particleCount=night?120:65,positions=new Float32Array(particleCount*3);
+ for(let i=0;i<particleCount;i++){positions[i*3]=(rand(i+120)-.5)*22;positions[i*3+1]=1+rand(i+220)*8;positions[i*3+2]=(rand(i+320)-.5)*22;}
  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(positions,3));
- const particles=new THREE.Points(geo,new THREE.PointsMaterial({color:night?0xb9d6ff:0xffe3a0,size:night?.045:.035,transparent:true,opacity:night?.75:.42,depthWrite:false}));root.add(particles);ambient.push({type:"particles",object:particles,base:positions});
- if(/api|api unggun|campfire|obor|lentera|cahaya/.test(text)){const light=new THREE.PointLight(0xff9b48,2.2,13);light.position.set(2,2.3,1);root.add(light);ambient.push({type:"firelight",object:light,phase:index});}
- if(/angin|badai|hujan|storm|kabut/.test(text)){const rainGeo=new THREE.BufferGeometry(),arr=new Float32Array(360*3);for(let i=0;i<360;i++){arr[i*3]=(rand(i+500)-.5)*18;arr[i*3+1]=rand(i+600)*10+2;arr[i*3+2]=(rand(i+700)-.5)*18;}rainGeo.setAttribute("position",new THREE.BufferAttribute(arr,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xb8d5ed,size:.035,transparent:true,opacity:.7}));root.add(rain);ambient.push({type:"rain",object:rain});}
- preview3D.ambient=ambient;
+ const particles=new THREE.Points(geo,new THREE.PointsMaterial({color:p.accent,size:.055,transparent:true,opacity:.55,depthWrite:false}));root.add(particles);
+ if(/hujan|badai|storm/.test(text)){const rainGeo=new THREE.BufferGeometry(),arr=new Float32Array(300*3);for(let i=0;i<300;i++){arr[i*3]=(rand(i+500)-.5)*18;arr[i*3+1]=rand(i+600)*10+2;arr[i*3+2]=(rand(i+700)-.5)*18;}rainGeo.setAttribute("position",new THREE.BufferAttribute(arr,3));root.add(new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xb8d5ed,size:.045,transparent:true,opacity:.8})));}
+ preview3D.ambient=[{type:"particles",object:particles,base:positions}];
 }
 function buildCornField(root,index){
  const rows=9,cols=11,field=new THREE.Group();field.name="cornField";
