@@ -119,7 +119,11 @@ $("generateSmart")?.addEventListener("click",async()=>{
  const theme=$("theme").value.trim(),endpoint=$("voiceWorkerUrl")?.value.trim(),btn=$("generateSmart"),status=$("aiDirectorStatus")||$("projectStatus");
  if(!theme){status.textContent="⚠️ Isi tema cerita terlebih dahulu.";return;}
  if(!endpoint||!/^https:\/\/.+workers\.dev\/?$/i.test(endpoint)){status.textContent="⚠️ Tombol belum dapat menjalankan AI. Tempel URL Cloudflare Worker (akhiran workers.dev) pada kolom tepat di atas tombol ini.";return;}
- btn.disabled=true;btn.textContent="⏳ AI Director sedang bekerja…";status.textContent="Menghubungi Gemini… Tunggu, proses biasanya memerlukan beberapa detik.";
+ btn.disabled=true;btn.textContent="⏳ AI Director sedang bekerja…";
+ // Clear the previous storyboard immediately so a failed request cannot leave the old theme on screen.
+ scenes=[];timelineSelectedScene=0;renderScenes();draw(0);
+ $("sceneCount").textContent="Menunggu cerita baru…";
+ status.textContent="Tema baru: "+theme+". Storyboard sebelumnya dikosongkan. Menghubungi Gemini…";
  try{
   const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"story",theme,concept:$("concept").value,duration:Number($("duration").value),cast:charDescription(),reference:referenceNotes})});
   const data=await res.json();if(!res.ok||!data.story)throw new Error(data.error||"AI Director gagal membuat cerita.");
