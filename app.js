@@ -169,7 +169,7 @@ async function playFullVoice(){
  }
  if(run===speechRun)$("voiceStatus").textContent="Narasi dan dialog selesai diputar.";
 }
-$("speak").onclick=playFullVoice;
+$("speak").onclick=()=>{const p=$("aiVoicePlayer");if(p&&p.src){p.play();return;}playFullVoice();};
 $("stopSpeech").onclick=()=>{speechRun++;speechSynthesis.cancel();$("voiceStatus").textContent="Suara dihentikan.";};
 $("testNarrator").onclick=()=>{speechSynthesis.cancel();speakLine("Di balik kabut Gunung Lawu, sebuah rahasia menunggu untuk ditemukan.","narrator");};
 $("testActor").onclick=()=>{speechSynthesis.cancel();speakLine("Ayo, kita cari tahu apa yang ada di balik kabut itu!","actor");};
@@ -208,3 +208,45 @@ function build3D(){if(!init3D()){setTimeout(build3D,400);return}while(threeRoot.
 function render3DCatalog(){let el=$("asset3dCatalog");if(!el)return;el.innerHTML=THREE_ASSETS.map(a=>'<div class="asset-category"><b>'+a.emoji+' '+a.name+'</b><div class="muted">'+a.cat+'</div><button class="secondary" data-add3d="'+a.id+'">Tambah ke dunia</button></div>').join("");el.querySelectorAll("[data-add3d]").forEach(b=>b.onclick=()=>{if(!init3D())return;let n=threeRoot.children.length;let x=((n%5)-2)*2.4,z=(Math.floor(n/5)%3-1)*2.5;addAsset(b.dataset.add3d,threeRoot,x,z);$("asset3dSummary").textContent="Asset ditambahkan: "+b.dataset.add3d;});}
 $("build3d")?.addEventListener("click",build3D);$("reset3d")?.addEventListener("click",()=>{threeAngle=.45;if(threeCamera){threeCamera.position.set(10,9,13);threeCamera.lookAt(0,1,0)}});$("modelUpload")?.addEventListener("change",e=>{let f=e.target.files[0];if(!f)return;if(!window.THREE||!THREE.GLTFLoader)return alert("Loader GLTF belum tersedia. Coba refresh Chrome.");let url=URL.createObjectURL(f),loader=new THREE.GLTFLoader();loader.load(url,g=>{if(!init3D())return;g.scene.scale.setScalar(1.5);g.scene.position.set(0,0,2);threeRoot.add(g.scene);$("asset3dSummary").textContent="Model 3D berhasil dimuat sementara: "+f.name;URL.revokeObjectURL(url)},undefined,err=>{alert("Model gagal dimuat. Pastikan file GLB/GLTF valid.");URL.revokeObjectURL(url)})});
 draw(0);
+// Gemini neural voice generation via a secured Cloudflare Worker.
+let generatedAiVoiceUrl="";
+const voiceUrlInput=$("voiceWorkerUrl");
+if(voiceUrlInput){
+ voiceUrlInput.value=localStorage.getItem("geminiVoiceWorkerUrl")||"";
+ voiceUrlInput.addEventListener("change",()=>localStorage.setItem("geminiVoiceWorkerUrl",voiceUrlInput.value.trim()));
+}
+$("generateAiVoice")?.addEventListener("click",async()=>{
+ if(!scenes.length)return alert("Buat cerita terlebih dahulu.");
+ const endpoint=$("voiceWorkerUrl").value.trim();
+ if(!/^https:\/\/.+workers\.dev\/?$/i.test(endpoint))return alert("Masukkan alamat Cloudflare Worker, contoh https://nama-worker.username.workers.dev");
+ const lines=scenes.map(s=>{
+  const m=String(s.dialogue||"").match(/^([^:]{1,24}):\s*(.*)$/);
+  const label=m?m[1]:"Actor",text=m?m[2]:s.dialogue;
+  const narrator=/narator/i.test(label);
+  const sceneTone=/bahaya|tegang|rahasia|misteri|gelap|konflik/i.test(s.title+" "+s.action)
+   ?"Speak with suspense and restrained tension, cinematic pauses, natural Indonesian."
+   :/penutup|emosional|persahabatan|selesai/i.test(s.title+" "+s.action)
+   ?"Speak warmly and emotionally, with a gentle cinematic delivery in natural Indonesian."
+   :"Speak naturally and expressively in Indonesian, conversational acting, varied intonation, not robotic.";
+  return {speaker:narrator?"Narrator":"Actor",text,style:sceneTone};
+ }).filter(x=>x.text&&x.text.trim());
+ const btn=$("generateAiVoice"),status=$("aiVoiceStatus");
+ btn.disabled=true;btn.textContent="⏳ Membuat suara AI…";status.textContent="Mengirim dialog ke Gemini TTS. Tunggu beberapa saat…";
+ try{
+  const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lines})});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||"Gemini TTS gagal.");
+  const raw=atob(result.audioBase64),arr=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i);
+  const blob=new Blob([arr],{type:result.mimeType||"audio/wav"});
+  if(generatedAiVoiceUrl)URL.revokeObjectURL(generatedAiVoiceUrl);
+  generatedAiVoiceUrl=URL.createObjectURL(blob);
+  const player=$("aiVoicePlayer");player.src=generatedAiVoiceUrl;player.style.display="block";
+  const downloadBtn=$("downloadAiVoice");downloadBtn.style.display="inline-flex";
+  downloadBtn.onclick=()=>download(blob,"roblox-gemini-narration.wav");
+  status.textContent="Audio AI berhasil dibuat ("+(blob.size/1024/1024).toFixed(2)+" MB). Tekan Play untuk mendengarkan atau unduh WAV.";
+  player.play().catch(()=>{});
+ }catch(err){status.textContent="Gagal: "+err.message;alert("Gemini Voice: "+err.message);}
+ finally{btn.disabled=false;btn.textContent="✨ Generate suara AI";}
+});
+$("stopAiVoice")?.addEventListener("click",()=>{const p=$("aiVoicePlayer");if(p)p.pause();speechRun++;if("speechSynthesis"in window)speechSynthesis.cancel();});
