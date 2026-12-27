@@ -697,7 +697,7 @@ function selectStoryModels(rows,q){
  for(const item of ranked){const pack=item.m.pack||item.m.category;if(used.has(pack)&&chosen.length<5)continue;used.add(pack);chosen.push(item.m);if(chosen.length===10)break;}
  return chosen.length?chosen:ranked.slice(0,10).map(x=>x.m);
 }
-async function loadStoryGLB(m){if(storyModels.has(m.name))return storyModels.get(m.name);const bytes=await assetBytes(m.name,STORY_ASSET_BASE+m.src);const gltf=await new Promise((ok,no)=>new THREE.GLTFLoader().parse(bytes,"",ok,no));storyModels.set(m.name,gltf.scene);return gltf.scene;}
+async async function loadStoryGLB(m){if(storyModels.has(m.name))return storyModels.get(m.name);const bytes=await assetBytes(m.name,STORY_ASSET_BASE+m.src);const gltf=await new Promise((ok,no)=>new THREE.GLTFLoader().parse(bytes,"",ok,no));storyModels.set(m.name,gltf.scene);return gltf.scene;}
 async function downloadStoryAssets(i){
  const token=++storyLoadToken,s=scenes[i]||{};
  try{
