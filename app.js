@@ -518,7 +518,8 @@ function makePreviewScene(index){
  const a=importedPreviewCharacters[0]||robloxPerson(root,-1.15,1.1,0x20a5a1),b=importedPreviewCharacters[1]||robloxPerson(root,1.15,1.5,0xe0a13b);
  importedPreviewCharacters.forEach(model=>{if(model&&model.parent!==root)root.add(model);});
  preview3D.actors=[a,b];preview3D.lastIndex=index;
- preview3D.actors.forEach(actor=>{if(actor.userData?.isImportedCharacter)directImportedAnimation(text);else playAvatarAction(actor,text);});
+ if(preview3D.actors.some(actor=>actor.userData?.isImportedCharacter))directImportedAnimation(text);
+ preview3D.actors.filter(actor=>!actor.userData?.isImportedCharacter).forEach(actor=>playAvatarAction(actor,text));
  preview3D.camera.position.set(8,6.8,11);preview3D.camera.lookAt(0,1,0);
  $("scene3dCaption").textContent="SCENE "+String(index+1).padStart(2,"0")+" / "+scenes.length+" · "+s.title+" — "+(s.dialogue||"").replace(/^[^:]{1,24}:\s*/,"");
  return true;
