@@ -318,11 +318,11 @@ function robloxPerson(parent,x,z,shirt=0x20a5a1){
  const clips=[
   clip("Idle",2,[["torso.rotation[z]",[0,.025,0,-.025,0]],["head.rotation[y]",[0,.035,0,-.035,0]],["leftArm.rotation[x]",still],["rightArm.rotation[x]",still]]),
   clip("Walk",.9,[["leftLeg.rotation[x]",walk],["rightLeg.rotation[x]",walk.map(v=>-v)],["leftArm.rotation[x]",armWalk],["rightArm.rotation[x]",armWalk.map(v=>-v)],["torso.rotation[z]",[0,.035,0,-.035,0]]]),
-  clip("Run",.55,[["leftLeg.rotation[x]",run],["rightLeg.rotation[x]",run.map(v=>-v)],["leftArm.rotation[x]",armRun],["rightArm.rotation[x]",armRun.map(v=>-v)],["torso.rotation[x",[-.08,-.14,-.08,-.02,-.08]]]),
+  clip("Run",.55,[["leftLeg.rotation[x]",run],["rightLeg.rotation[x]",run.map(v=>-v)],["leftArm.rotation[x]",armRun],["rightArm.rotation[x]",armRun.map(v=>-v)],["torso.rotation[x]",[-.08,-.14,-.08,-.02,-.08]]]),
   clip("Talk",1.1,[["rightArm.rotation[x]",[-.8,-1.05,-.72,-1.05,-.8]],["leftArm.rotation[x]",[.08,.15,.08,.15,.08]],["head.rotation[y]",[0,.12,0,-.12,0]]]),
   clip("Wave",.8,[["rightArm.rotation[x]",[-2.1,-2.45,-1.8,-2.45,-2.1]],["rightArm.rotation[z]",[0,.18,-.18,.18,0]],["head.rotation[y]",[0,.12,0,-.12,0]]]),
-  clip("Work",1.0,[["rightArm.rotation[x]",[-1.1,-.65,-1.1,-.65,-1.1]],["leftArm.rotation[x]",[-.35,-.15,-.35,-.15,-.35]],["torso.rotation[x",[.08,.18,.08,.18,.08]]]),
-  clip("Jump",.7,[["leftLeg.rotation[x]",[-.35,-.65,-.35,.15,-.35]],["rightLeg.rotation[x]",[.35,.65,.35,-.15,.35]],["leftArm.rotation[x",[-1.6,-2,-1.6,-1.2,-1.6]],["rightArm.rotation[x",[-1.6,-2,-1.6,-1.2,-1.6]]])
+  clip("Work",1.0,[["rightArm.rotation[x]",[-1.1,-.65,-1.1,-.65,-1.1]],["leftArm.rotation[x]",[-.35,-.15,-.35,-.15,-.35]],["torso.rotation[x]",[.08,.18,.08,.18,.08]]]),
+  clip("Jump",.7,[["leftLeg.rotation[x]",[-.35,-.65,-.35,.15,-.35]],["rightLeg.rotation[x]",[.35,.65,.35,-.15,.35]],["leftArm.rotation[x]",[-1.6,-2,-1.6,-1.2,-1.6]],["rightArm.rotation[x]",[-1.6,-2,-1.6,-1.2,-1.6]]])
  ];
  g.userData.limbs=limbs;g.userData.mixer=mixer;g.userData.clips=clips;g.userData.activeClip="";
  const idle=mixer.clipAction(clips[0]);idle.play();g.userData.activeClip="Idle";
