@@ -18,6 +18,8 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
       - name: Download licensed Gemma 3 1B IT model
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
@@ -31,6 +33,7 @@ jobs:
             "https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/gemma3-1b-it-int4.litertlm" \\
             -o app/src/main/assets/gemma3-1b-it-int4.litertlm
           test "$(stat -c%s app/src/main/assets/gemma3-1b-it-int4.litertlm)" -gt 500000000
+          echo "1325ae366d31950f137c9c357b9fa89448b176d76998180c08ceaca78bba98be  app/src/main/assets/gemma3-1b-it-int4.litertlm" | sha256sum -c -
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
