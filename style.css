@@ -26,3 +26,5 @@ input,textarea,select{border-radius:12px;background:#0b1524;border-color:#31435b
 .note{border-radius:13px;background:#111e31;border-color:#304563}
 #threeStage,#scene3dPreview{border-radius:17px;box-shadow:0 10px 30px #0004}
 @media(max-width:600px){header{height:62px}.tabs{top:62px}.hero{padding:20px;min-height:0}.overview-card{padding:12px 10px}.overview-card b{font-size:15px}.tab{padding:10px 12px}.panel{padding:15px}}
+
+.reference-panel{margin:18px 0;padding:15px;border:1px solid #394b69;border-radius:16px;background:linear-gradient(135deg,#192943,#111d30)}.reference-title{font-weight:800;font-size:14px;color:#dcd6ff}.reference-panel .note{white-space:pre-wrap;max-height:220px;overflow:auto}.reference-panel .actions{margin-top:8px}
