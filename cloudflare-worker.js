@@ -45,6 +45,21 @@ export default {
     try {
       const body = await request.json();
       if (body.mode === "reference") return await readReference(String(body.url || ""));
+      if (body.mode === "story") {
+        if (!env.GEMINI_API_KEY) return json({error:"Secret GEMINI_API_KEY belum dipasang di Cloudflare Worker."},500);
+        const theme=String(body.theme||"").trim().slice(0,700), concept=String(body.concept||"petualangan").slice(0,100), duration=Math.max(15,Math.min(180,Number(body.duration)||60)), cast=String(body.cast||"Dua karakter Roblox dengan identitas visual berbeda.").slice(0,1800), reference=String(body.reference||"").slice(0,3500);
+        if(!theme)return json({error:"Masukkan tema cerita."},400);
+        const prompt="Kamu adalah AI Film Director, penulis skenario, storyboard artist, dan animation director khusus animasi Roblox 3D.\n"+
+          "Buat cerita orisinal berbahasa Indonesia berdasarkan tema pengguna. Jangan mengganti tema atau menyisipkan tema lain. Konsep: "+concept+". Durasi total: "+duration+" detik. Karakter: "+cast+". Referensi tambahan: "+(reference||"Tidak ada")+".\n"+
+          "Buat tepat 20 scene yang saling sebab-akibat: pembukaan, tujuan, konflik meningkat, titik balik, klimaks, resolusi. Tiap scene wajib punya lokasi, aksi spesifik, props/lingkungan, kamera, gerakan yang dapat dianimasikan. Variasikan establishing, close-up, tracking, orbit, low-angle, over-shoulder. Jangan mengulang lokasi/aksi/props tanpa alasan. Karakter konsisten, kostum/warna/role berbeda. Gerakan konkret: walk/run/jump/fly/punch/dodge/fall/roll/rescue/point/react/idle; hindari hanya berdiri atau bergoyang. Dialog alami dan sesuai kejadian. Jangan gunakan Gunung Lawu kecuali diminta. Aset harus spesifik dan relevan.\n"+
+          "Keluarkan JSON valid saja tanpa markdown: {\"title\":\"...\",\"logline\":\"...\",\"characters\":[{\"name\":\"...\",\"role\":\"...\",\"look\":\"...\",\"color\":\"...\"}],\"scenes\":[{\"title\":\"...\",\"action\":\"...\",\"dialogue\":\"Nama: ...\",\"assets\":[\"...\"],\"camera\":\"...\",\"motion\":\"...\",\"seconds\":3,\"sfx\":\"...\"}]}. Tepat 20 scene dan total seconds mendekati "+duration+"."; 
+        const api=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+encodeURIComponent(env.GEMINI_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.85}})});
+        const result=await api.json();
+        if(!api.ok)return json({error:result.error?.message||"Gemini gagal membuat cerita."},api.status);
+        const raw=result.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
+        try { const story=JSON.parse(raw); if(!Array.isArray(story.scenes)||story.scenes.length<10)return json({error:"AI belum menghasilkan storyboard yang cukup. Coba lagi."},502); return json({story,model:"gemini-2.5-flash"}); }
+        catch(e){return json({error:"Format jawaban AI tidak valid. Coba generate lagi."},502);}
+      }
       if (!env.GEMINI_API_KEY) return json({ error: "Secret GEMINI_API_KEY belum dipasang di Cloudflare Worker." }, 500);
       const lines = Array.isArray(body.lines) ? body.lines : [];
       if (!lines.length) return json({ error: "Belum ada dialog/teks untuk dibacakan." }, 400);
