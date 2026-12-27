@@ -71,7 +71,64 @@ $("play").onclick=()=>{if(!scenes.length)return alert("Generate scene dulu.");go
 $("stop").onclick=()=>{stop();stopSfx();draw(0);$("progressBar").style.width="0%";$("timeLabel").textContent="00:00 / "+fmt(duration)};
 $("testSfx").onclick=()=>playSfx("magic");$("stopSfx").onclick=stopSfx;$("theme").addEventListener("input",renderAssets);renderAssets();
 function fmt(t){return String(Math.floor(t/60)).padStart(2,"0")+":"+String(Math.floor(t%60)).padStart(2,"0")}
-$("speak").onclick=()=>{if(!scenes.length)return alert("Buat scene dulu.");if(!("speechSynthesis"in window))return alert("Text-to-speech tidak tersedia di browser ini.");speechSynthesis.cancel();let text=scenes.map(s=>s.dialogue).join(". ");let u=new SpeechSynthesisUtterance(text);u.lang="id-ID";u.rate=1;speechSynthesis.speak(u)};
+
+// Voice director: separate narrator and actor delivery using installed Indonesian voices.
+let availableVoices=[];
+function refreshVoices(){
+ if(!("speechSynthesis" in window)){ $("voiceStatus").textContent="Browser ini tidak mendukung pembacaan suara.";return; }
+ availableVoices=speechSynthesis.getVoices();
+ const idVoices=availableVoices.filter(v=>/^id(-|$)/i.test(v.lang));
+ ["narratorVoice","actorVoice"].forEach((id,index)=>{
+  const el=$(id);if(!el)return;const previous=el.value;
+  el.innerHTML='<option value="auto">Suara Indonesia '+(index===0?'terbaik':'berbeda')+' otomatis</option>';
+  idVoices.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name+" · "+v.lang;el.appendChild(o)});
+  if([...el.options].some(o=>o.value===previous))el.value=previous;
+ });
+ $("voiceStatus").textContent=idVoices.length
+  ? idVoices.length+" suara Bahasa Indonesia ditemukan di perangkat. Pilih suara yang terdengar paling alami."
+  : "Belum ada suara Bahasa Indonesia terdeteksi. Pasang/aktifkan Indonesian Text-to-Speech di pengaturan Android.";
+}
+if("speechSynthesis" in window){refreshVoices();speechSynthesis.onvoiceschanged=refreshVoices;}
+function chosenVoice(id,avoid){
+ const selected=$(id)?.value;
+ if(selected&&selected!=="auto")return availableVoices.find(v=>v.name===selected)||null;
+ const idVoices=availableVoices.filter(v=>/^id(-|$)/i.test(v.lang));
+ return idVoices.find(v=>v!==avoid&&(/natural|enhanced|premium|google/i.test(v.name)))||idVoices.find(v=>v!==avoid)||null;
+}
+function speakLine(text,kind){
+ return new Promise(resolve=>{
+  const u=new SpeechSynthesisUtterance(String(text||"").replace(/^(Narator|Raka|Dina|Tokoh utama|Sahabat)\s*:\s*/i,"").trim());
+  const narrator=kind==="narrator",style=$("narratorStyle")?.value||"story";
+  const nVoice=chosenVoice("narratorVoice",null),aVoice=chosenVoice("actorVoice",nVoice);
+  u.lang="id-ID";u.voice=narrator?nVoice:aVoice||nVoice;
+  u.rate=narrator?Number($("speechRate")?.value||.96):Math.min(1.04,Number($("speechRate")?.value||.96)+.02);
+  u.pitch=narrator?(style==="dramatic"?.88:style==="warm"?.98:.93):1.04;
+  u.volume=1;u.onend=resolve;u.onerror=resolve;speechSynthesis.speak(u);
+ });
+}
+function parseDialogue(line){
+ const m=String(line||"").match(/^([^:]{1,24}):\s*(.*)$/);
+ if(!m)return {kind:"actor",text:line};
+ return {kind:/narator/i.test(m[1])?"narrator":"actor",text:m[2]};
+}
+let speechRun=0;
+async function playFullVoice(){
+ if(!scenes.length)return alert("Buat cerita terlebih dahulu.");
+ if(!("speechSynthesis"in window))return alert("Text-to-speech tidak tersedia di browser ini.");
+ speechSynthesis.cancel();const run=++speechRun;
+ $("voiceStatus").textContent="Narasi dan dialog sedang diputar…";
+ for(const scene of scenes){
+  if(run!==speechRun)break;
+  const line=parseDialogue(scene.dialogue);
+  if(line.text)await speakLine(line.text,line.kind);
+ }
+ if(run===speechRun)$("voiceStatus").textContent="Narasi dan dialog selesai diputar.";
+}
+$("speak").onclick=playFullVoice;
+$("stopSpeech").onclick=()=>{speechRun++;speechSynthesis.cancel();$("voiceStatus").textContent="Suara dihentikan.";};
+$("testNarrator").onclick=()=>{speechSynthesis.cancel();speakLine("Di balik kabut Gunung Lawu, sebuah rahasia menunggu untuk ditemukan.","narrator");};
+$("testActor").onclick=()=>{speechSynthesis.cancel();speakLine("Ayo, kita cari tahu apa yang ada di balik kabut itu!","actor");};
+
 $("exportVideo").onclick=()=>{if(!scenes.length)return alert("Generate scene dulu.");if(!canvas.captureStream||!window.MediaRecorder)return alert("Browser belum mendukung rekaman canvas. Gunakan Chrome terbaru.");stop();let stream=canvas.captureStream(24),mime=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm",rec;try{rec=new MediaRecorder(stream,{mimeType:mime})}catch(e){return alert("Perekam tidak tersedia.")}let chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{download(new Blob(chunks,{type:"video/webm"}),"roblox-animatic.webm");$("projectStatus").textContent="Video WebM berhasil dibuat. Konversi ke MP4 melalui editor video Android.";};rec.start();let start=performance.now();function frame(now){let t=(now-start)/1000;draw(Math.min(t,duration));$("progressBar").style.width=Math.min(100,t/duration*100)+"%";$("timeLabel").textContent=fmt(Math.min(t,duration))+" / "+fmt(duration);if(t<duration)requestAnimationFrame(frame);else rec.stop()}requestAnimationFrame(frame)};
 // Procedural Roblox-style 3D asset library and scene builder.
 const THREE_ASSETS=[
