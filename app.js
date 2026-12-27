@@ -510,7 +510,7 @@ async function build3D(){
  try{
   const rows=await storyCatalog();
   const query=theme+" "+storyText;
-  const models=selectStoryModels(rows,query).slice(0,8);
+  const models=selectStoryModels(rows,query).slice(0,adaptiveAssetLimit());\n  const totalEl=$("renderModelCount");if(totalEl)totalEl.textContent="0 / "+models.length;const catalogEl=$("renderCatalogState");if(catalogEl)catalogEl.textContent="Aset dipilih";renderProgress(25,"Mengunduh aset 3D…","Memuat model yang sesuai tema; aset yang sudah tersimpan di cache akan lebih cepat.");
   const spots=[[-4.5,-3.5],[4.5,-3.5],[-4.5,3.5],[4.5,3.5],[0,-5],[0,5],[-6,0],[6,0]];
   let loaded=0;
   for(let i=0;i<models.length;i++){
@@ -648,15 +648,16 @@ function setupPreview3D(){
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x8aa6c4);
  scene.fog=new THREE.FogExp2(0x8aa6c4,.009);
  const camera=new THREE.PerspectiveCamera(43,w/h,.1,180);camera.position.set(9,7,12);camera.lookAt(0,1,0);
- const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(w,h);
+ const mem=navigator.deviceMemory||4,cores=navigator.hardwareConcurrency||4,adaptiveLow=mem<=4||cores<=4;
+ const renderer=new THREE.WebGLRenderer({antialias:!adaptiveLow,alpha:false,powerPreference:"high-performance"});
+ const adaptiveRatio=Math.min(window.devicePixelRatio||1,adaptiveLow?1.35:2);renderer.setPixelRatio(adaptiveRatio);renderer.setSize(w,h);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  if("outputEncoding" in renderer)renderer.outputEncoding=THREE.sRGBEncoding;
  if("toneMapping" in renderer){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;}
  host.innerHTML="";host.appendChild(renderer.domElement);
  const hemi=new THREE.HemisphereLight(0xdcecff,0x34402e,1.15);scene.add(hemi);
  const sun=new THREE.DirectionalLight(0xffe3b1,2.25);sun.position.set(-8,16,9);sun.castShadow=true;
- sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;sun.shadow.bias=-.00025;scene.add(sun);
+ sun.shadow.mapSize.set(adaptiveLow?1024:2048,adaptiveLow?1024:2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;sun.shadow.bias=-.00025;scene.add(sun);
  const fill=new THREE.DirectionalLight(0x9bbdff,.55);fill.position.set(8,7,-8);scene.add(fill);
  const root=new THREE.Group();scene.add(root);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x506d50,roughness:1}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;root.add(floor);
@@ -678,10 +679,30 @@ function clearPreviewWorld(){
 const STORY_ASSET_BASE="https://cdn.jsdelivr.net/gh/Touhid-HZ/shooter-asset-library@main/";
 const STORY_ASSET_INDEX="https://raw.githubusercontent.com/Touhid-HZ/shooter-asset-library/main/assets/manifest.json";
 let storyManifest=null,storyModels=new Map(),storyDB=null,storyLoadToken=0;
-function assetStatus(t){const e=$("assetDownloadStatus");if(e)e.textContent=t;}
+let renderProgressValue=0;
+function renderProgress(percent,stage,detail){
+ renderProgressValue=Math.max(0,Math.min(100,Math.round(percent)));
+ const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
+ set("renderProgressPercent",renderProgressValue+"%");
+ set("renderProgressStage",stage||"");
+ const bar=$("renderProgressBar");if(bar)bar.style.width=renderProgressValue+"%";
+ if(detail)set("renderProgressDetail",detail);
+}
+function renderProgressReset(sceneIndex){
+ renderProgressValue=0;
+ renderProgress(3,"Menyiapkan preview cinematic…","Mengukur kemampuan perangkat dan menyiapkan scene "+(sceneIndex+1)+".");
+ const mem=navigator.deviceMemory||0,cores=navigator.hardwareConcurrency||0;
+ const profile=mem&&mem<=4||cores&&cores<=4?"Adaptive · hemat GPU":"Adaptive · kualitas tinggi";
+ const label=$("renderDeviceState");if(label)label.textContent=profile;
+ const mode=$("renderModeLabel");if(mode)mode.textContent="CINEMATIC ADAPTIVE";
+ const catalog=$("renderCatalogState");if(catalog)catalog.textContent="Menghubungkan";
+ const scene=$("renderSceneState");if(scene)scene.textContent="Mempersiapkan";
+ const count=$("renderModelCount");if(count)count.textContent="0 / 0";
+}
+function assetStatus(t){const e=$("assetDownloadStatus");if(e)e.textContent=t;if(/katalog aset/i.test(t))renderProgress(12,"Menghubungkan katalog aset…",t);}\nfunction adaptiveAssetLimit(){const m=navigator.deviceMemory||4,c=navigator.hardwareConcurrency||4;return m<=3||c<=4?4:6;}
 function openAssetDB(){return new Promise(ok=>{if(!window.indexedDB)return ok(null);if(storyDB)return ok(storyDB);const r=indexedDB.open("roblox-story-assets",1);r.onupgradeneeded=()=>r.result.createObjectStore("models");r.onsuccess=()=>{storyDB=r.result;ok(storyDB)};r.onerror=()=>ok(null);});}
 async function assetBytes(name,url){const db=await openAssetDB();if(db){const old=await new Promise(ok=>{try{const r=db.transaction("models").objectStore("models").get(name);r.onsuccess=()=>ok(r.result||null);r.onerror=()=>ok(null)}catch(e){ok(null)}});if(old)return old;}const r=await fetch(url);if(!r.ok)throw Error("Download failed");const b=await r.arrayBuffer();if(db)try{db.transaction("models","readwrite").objectStore("models").put(b,name)}catch(e){}return b;}
-async function storyCatalog(){if(storyManifest)return storyManifest;assetStatus("Menghubungkan katalog aset 3D gratis…");const r=await fetch(STORY_ASSET_INDEX);if(!r.ok)throw Error("Katalog tidak tersedia");storyManifest=await r.json();return storyManifest;}
+async function storyCatalog(){if(storyManifest){const e=$("renderCatalogState");if(e)e.textContent="Cache siap";return storyManifest;}assetStatus("Menghubungkan katalog aset 3D gratis…");const r=await fetch(STORY_ASSET_INDEX);if(!r.ok)throw Error("Katalog tidak tersedia");storyManifest=await r.json();const e=$("renderCatalogState");if(e)e.textContent="Siap";renderProgress(20,"Katalog aset siap","Katalog berhasil dibaca; memilih aset sesuai tema scene.");return storyManifest;}
 function assetWords(q){const t=q.toLowerCase(),w=[];const add=(...a)=>w.push(...a);if(/superhero|super hero|pahlawan|hero|superman|batman|spiderman|spider-man|iron man|avenger|penyelamat|penjahat|villain/.test(t))add("character","hero","superhero","villain","robot","armor","cape","mask","city","building","vehicle");if(/gunung|hutan|lawu|mendaki|alam|pohon/.test(t))add("tree","pine","rock","forest","mountain","camp","tent");if(/desa|rumah|kampung|pondok|pos/.test(t))add("house","cabin","hut","building","fence","sign");if(/kota|jalan|mobil|kendaraan/.test(t))add("car","vehicle","road","street","traffic");if(/sapi|kambing|ayam|domba|hewan|ternak|kandang/.test(t))add("animal","cow","sheep","chicken","goat","barn","farm");if(/peta|kompas|tas|ransel|bekal/.test(t))add("backpack","map","compass","bag","crate");if(/kastil|sihir|fantasi|naga|monster|ksatria/.test(t))add("castle","knight","monster","magic","fantasy");if(/pantai|laut|kapal|sungai|air/.test(t))add("boat","ship","palm","fish","beach");if(/sekolah|kelas|guru|murid/.test(t))add("school","desk","chair","book");if(/pasar|jualan|toko|produk/.test(t))add("shop","market","stall","table","box");if(/malam|hantu|seram|misteri|gelap/.test(t))add("grave","lantern","lamp","candle","ruin");return [...new Set(w.length?w:["tree","rock","house","crate","lamp","bench"])];}
 function selectStoryModels(rows,q){
  const words=assetWords(q),t=String(q).toLowerCase();
@@ -727,14 +748,14 @@ async function downloadStoryAssets(i){
     obj.rotation.y=(k%4)*Math.PI/2;
     obj.userData.sourceAsset=models[k].name;
     group.add(obj);loaded++;
-    assetStatus("Memuat model 3D nyata "+loaded+"/"+models.length+" · "+models[k].name);
+    assetStatus("Memuat model 3D nyata "+loaded+"/"+models.length+" · "+models[k].name);if($("renderModelCount"))$("renderModelCount").textContent=loaded+" / "+models.length;renderProgress(25+Math.round((k+1)/Math.max(1,models.length)*48),"Mengunduh aset 3D…",loaded+" model berhasil dimuat, "+failed+" gagal; "+(models.length-loaded-1)+" menunggu.");
    }catch(e){failed++;}
   }
   if(token===storyLoadToken&&preview3D.lastIndex===i){
    if(loaded)preview3D.root.add(group);
-   assetStatus(loaded+" model GLB CC0 berhasil ditambahkan ke adegan"+(failed?" · "+failed+" model dilewati":"")+".");
+   assetStatus(loaded+" model GLB CC0 berhasil ditambahkan ke adegan"+(failed?" · "+failed+" model dilewati":"")+".");const state=$("renderSceneState");if(state)state.textContent="Aset siap";renderProgress(82,"Aset 3D selesai dimuat",loaded+" model aktif"+(failed?"; "+failed+" model gagal dimuat":"; semua model berhasil")+". Menyusun pencahayaan, karakter, dan kamera.");
   }
- }catch(e){assetStatus("Katalog aset 3D tidak dapat diakses. Periksa koneksi internet; preview dasar tetap tersedia.");}
+ }catch(e){const state=$("renderCatalogState");if(state)state.textContent="Gagal · preview lokal";assetStatus("Katalog aset 3D tidak dapat diakses. Preview lokal tetap tersedia.");renderProgress(82,"Katalog online tidak tersedia","Melanjutkan dengan aset prosedural lokal; periksa koneksi jika ingin mengunduh model tambahan.");}
 }
 
 
@@ -787,6 +808,7 @@ function buildCornField(root,index){
 }
 function makePreviewScene(index){
  if(!setupPreview3D())return false;
+ renderProgressReset(index);
  const s=scenes[index]||{},root=preview3D.root,text=(s.title+" "+s.action+" "+(s.assets||"")+" "+$("theme").value).toLowerCase();
  clearPreviewWorld();
  const night=/malam|gelap|kabut|misteri|rahasia|bahaya/.test(text)||/tanda bahaya|tanda-tanda/.test(text);
@@ -849,6 +871,7 @@ function makePreviewScene(index){
  preview3D.camera.position.set(8,6.8,11);preview3D.camera.lookAt(0,1,0);
  buildCinematicEnvironment(index,text);
  if(/jagung|corn|kumbang|ulat|hama|ladang jagung/.test(text))buildCornField(root,index);
+ const sceneState=$("renderSceneState");if(sceneState)sceneState.textContent="Lingkungan siap";renderProgress(90,"Menyusun karakter dan kamera…","Lingkungan, pencahayaan, karakter, dan efek scene sudah disiapkan.");
  $("scene3dCaption").textContent="SCENE "+String(index+1).padStart(2,"0")+" / "+scenes.length+" · "+s.title+" — "+(s.dialogue||"").replace(/^[^:]{1,24}:\s*/,"");
  return true;
 }
@@ -863,6 +886,7 @@ function renderPreview3D(t,index){
  preview3D.actors.forEach(actor=>actor?.userData?.mixer?.update(mixerDelta));
  preview3D.root.children.forEach(o=>{if(o.userData?.kind==="animal"){o.position.y=.04+Math.abs(Math.sin(t*2.4+o.position.x))*0.07;o.rotation.y=Math.sin(t*.9+o.position.z)*.16;}});
  preview3D.renderer.render(preview3D.scene,cam);
+ if(renderProgressValue<100)renderProgress(100,"Preview siap diputar","Scene sudah siap. Saat berpindah scene, monitor akan menghitung pemuatan aset berikutnya.");
 }
 let previewPlayStart=0,previewLastScene=-1;
 $("play").onclick=()=>{
