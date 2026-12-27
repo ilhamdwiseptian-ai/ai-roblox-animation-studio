@@ -198,16 +198,16 @@ function speakSceneAt(index){
 function animateSceneInteraction(t,index){
  const s=scenes[index]||{},text=(s.title+" "+s.action).toLowerCase(),actors=preview3D.actors;
  if(!actors.length)return;
- const phase=(t%(duration/scenes.length))/(duration/scenes.length);
+ const sceneLength=Math.max(1,Number(s.seconds)||duration/Math.max(1,scenes.length));const phase=Math.max(0,Math.min(1,(t-sceneStartAt(index))/sceneLength));
  const walk=Math.sin(t*5)*.13,approach=Math.sin(phase*Math.PI);
  actors.forEach((actor,i)=>{
   const direction=i===0?1:-1,base=i===0?-2.1:2.1;
   let x=base+direction*approach*.85;
-  if(/berjalan|perjalanan|lari|mengejar|melarikan|menuju|pergi|berangkat|menyeberang/.test(text))x=base+direction*phase*2.1;
+  if(/berjalan|perjalanan|lari|mengejar|melarikan|menuju|pergi|berangkat|menyeberang/.test(text))x=base+direction*(phase-.5)*3.2;
   if(/bertemu|berdialog|berbicara|menyerahkan|memberi|membantu|kerja sama|bersama|menolong/.test(text))x=(i===0?-.55:.55)+walk;
   if(/menanam|menyiram|memeriksa|mengambil|memanen|memberi pakan|memungut|membuka|menemukan/.test(text))x=(i===0?-.9:.9)+walk;
   if(/berlari|mengejar|melarikan|pertarungan|menyerang/.test(text))x+=Math.sin(t*10+i)*.35;
-  actor.position.x=x;actor.position.z=(i===0?1.1:-1.1)+Math.sin(t*2+i)*.22;
+  actor.position.x=x;actor.position.z=(i===0?1.1:-1.1)+Math.sin(t*2+i)*.22;if(/memeriksa|menemukan|mengambil|membuka|menunjuk/.test(text)){actor.position.z+=Math.sin(phase*Math.PI)*.65;actor.rotation.y=i===0?.55:-.55;}
   const jumping=/melompat|loncat/.test(text),walking=/berjalan|perjalanan|lari|mengejar|menuju|pergi|berangkat|menyeberang|menanam|menyiram|memanen/.test(text);
   actor.position.y=jumping?Math.abs(Math.sin(t*5+i))*.55:Math.abs(Math.sin(t*5+i))*(walking?.045:.025);
   actor.rotation.y=(i===0?-.18:.18)+Math.sin(t*2+i)*.2;
@@ -521,7 +521,7 @@ function makePreviewScene(index){
  if(!setupPreview3D())return false;
  const s=scenes[index]||{},root=preview3D.root,text=(s.title+" "+s.action+" "+$("theme").value).toLowerCase();
  clearPreviewWorld();
- const night=/malam|gelap|kabut|misteri|rahasia|bahaya/.test(text);
+ const night=/malam|gelap|kabut|misteri|rahasia|bahaya/.test(text)||/tanda bahaya|tanda-tanda/.test(text);
  const water=/pantai|laut|sungai|air terjun/.test(text);
  const urban=/kota|gedung|sekolah|jalan/.test(text);
  preview3D.scene.background=new THREE.Color(night?0x202b48:water?0x79b5cb:urban?0x8aa8c2:0x8db5d4);
@@ -555,6 +555,15 @@ function makePreviewScene(index){
  if(night||mood===3){preview3D.scene.background.set(mood===3?0x35445f:0x202b48);preview3D.scene.fog.color.copy(preview3D.scene.background);}
  else if(mood===1){preview3D.scene.background.set(water?0x9acbd4:0xa9c6d2);preview3D.scene.fog.color.copy(preview3D.scene.background);}
  else if(mood===2){preview3D.scene.background.set(0xd6a77f);preview3D.scene.fog.color.copy(preview3D.scene.background);}
+ // Scene-specific storytelling props and locations. Build a new composition for every beat.
+ if(/peta|kompas|tas|ransel|bekal/.test(text)){addAsset("backpack",root,-3,2);addAsset("sign",root,3,-2);}
+ if(/jembatan|menyeberang|sungai/.test(text)){const bridge=block(root,0,.35,0,3.2,.25,5,0x98704a);for(let z=-2;z<=2;z+=1){block(root,-1.55,.75,z,.12,.8,.12,0x8b623e);block(root,1.55,.75,z,.12,.8,.12,0x8b623e);}}
+ if(/ranting|pohon tumbang|rintangan|menggeser/.test(text)){addAsset("oak",root,3,1);addAsset("rock",root,-2,1);}
+ if(/cahaya|senter|gelap|malam|kabut/.test(text)){addAsset("campfire",root,3,-2);const glow=new THREE.PointLight(0xffc36a,1.4,10);glow.position.set(2,3,1);root.add(glow);}
+ if(/catatan|surat|pesan|menemukan|petunjuk/.test(text)){addAsset("sign",root,2,1);addAsset("backpack",root,-2,2);}
+ if(/rumah|desa|kampung|pulang/.test(text)){addAsset("house",root,-5,-4);addAsset("house",root,5,-5);}
+ if(/berjualan|pasar|membeli|produk|promosi|pelanggan/.test(text)){addAsset("sign",root,0,-2);addAsset("house",root,-5,-3);}
+ if(/memanen|menanam|menyiram|sawah|ladang|kebun/.test(text)){addAsset("crop",root,-3,-2);addAsset("crop",root,3,-3);addAsset("tractor",root,5,2);}
  // Add a different readable environment around the characters in each scene.
  const path=new THREE.Mesh(new THREE.PlaneGeometry(3.2,18),mat(water?0x8caa9c:urban?0x4b5158:0x9a8b67));path.rotation.x=-Math.PI/2;path.rotation.z=.18;path.position.set(0,.012,0);root.add(path);
  for(let n=0;n<6;n++){const side=n%2?1:-1,z=-6+n*2.4;if(!urban&&!water)addAsset(n%3===0?"oak":"pine",root,side*5.6,z);else if(urban&&n%2===0)addAsset("house",root,side*6,z);}
