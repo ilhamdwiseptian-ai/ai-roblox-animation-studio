@@ -58,7 +58,7 @@ function analyzeTheme(theme){
  ];
  tests.forEach(([k,re])=>{if(re.test(t))keys.push(k)});
  // Scene environment follows the user's theme, not the story-writing concept.
- if($("concept")?.value==="fantasy"&&!keys.includes("fantasy"))keys.push("fantasy");
+
  return keys;
 }
 
@@ -822,8 +822,13 @@ function makePreviewScene(index){
  const urban=/kota|gedung|sekolah|jalan/.test(text);
  preview3D.scene.background=new THREE.Color(night?0x202b48:water?0x79b5cb:urban?0x8aa8c2:0x8db5d4);
  preview3D.scene.fog.color.copy(preview3D.scene.background);
- const ground=root.children[0];ground.material.color.set(water?0x397d91:urban?0x69727c:0x506d50);
+ const ground=root.children[0];
  const keys=analyzeTheme($("theme").value);
+ const palette=keys.includes("space")?[0x25285d,0x8b5cf6,0x4cc9f0]:keys.includes("beach")?[0x20a4c7,0xf6d365,0x2ec4b6]:keys.includes("city")?[0x526a9a,0xffb703,0x06d6a0]:keys.includes("farm")?[0x68a357,0xf4c95d,0x8ac926]:keys.includes("fantasy")?[0x583c8c,0xe0aaff,0xffc857]:keys.includes("school")?[0x4b78b8,0xf4d35e,0x43aa8b]:[0x4c956c,0xf4a261,0x5fa8d3];
+ ground.material.color.set(keys.includes("beach")?palette[0]:keys.includes("city")?0x697b91:palette[0]);
+ preview3D.hemi.color.set(0xe5f5ff);preview3D.hemi.groundColor.set(palette[0]);
+ preview3D.sun.color.set(palette[1]);preview3D.sun.intensity=night?1.0:2.6;
+ preview3D.fill.color.set(palette[2]);preview3D.fill.intensity=1.15;
  if(keys.includes("mountain")||/gunung|puncak|lawu/.test(text))addAsset("mountain",root,-7,-7);
  if(keys.includes("city")||urban){addAsset("house",root,-6,-4);addAsset("tower",root,6,-5);addAsset("car",root,5,4)}
  if(keys.includes("beach")||water){addAsset("cloud",root,-5,-5);addAsset("rock",root,6,3)}
@@ -866,7 +871,7 @@ function makePreviewScene(index){
  if(/menanam|menyiram|memanen|sawah|ladang|kebun/.test(text)){for(let row=0;row<3;row++)for(let col=0;col<5;col++)block(root,-4+col*2,.35,-3+row*1.7,.12,.7,.12,0x398b48);}
  if(/sungai|air|pantai|laut/.test(text)){const waterPlane=new THREE.Mesh(new THREE.PlaneGeometry(5,16),mat(0x3e9fbd));waterPlane.rotation.x=-Math.PI/2;waterPlane.position.set(5,.025,0);root.add(waterPlane);}
  const isHero=/superhero|super hero|pahlawan super|superman|batman|spiderman|spider-man|iron man|avenger|penyelamat berkostum|penjahat super|villain|robot raksasa/.test(text);
- const isFarm=$("concept")?.value==="farm"||/petani|peternak|kebun|ladang|jagung|sawah|ternak|kandang/.test(text);
+ const isFarm=/petani|peternak|kebun|ladang|jagung|sawah|ternak|kandang|cow|corn|farm|farmer/.test(text);
  const roleA=isHero?"hero":isFarm?"farmer":"partner",roleB=isHero?"villain":isFarm?"farmer":"partner";
  const a=importedPreviewCharacters[0]||robloxPerson(root,-1.15,1.1,isHero?0x1769d2:isFarm?0x4d8a45:0x20a5a1,roleA),b=importedPreviewCharacters[1]||robloxPerson(root,1.15,1.5,isHero?0x4a1f58:isFarm?0xc18b42:0xe0a13b,roleB);
  importedPreviewCharacters.forEach(model=>{if(model&&model.parent!==root)root.add(model);});
