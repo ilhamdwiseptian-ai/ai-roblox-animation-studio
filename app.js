@@ -392,7 +392,7 @@ function block(parent,x,y,z,sx,sy,sz,color){let m=new THREE.Mesh(new THREE.BoxGe
 function tree(parent,x,z,pine=true){let g=new THREE.Group();g.position.set(x,0,z);block(g,0,.65,0,.32,1.3,.32,0x765039);if(pine){for(let i=0;i<3;i++){let m=new THREE.Mesh(new THREE.ConeGeometry(1.0-i*.17,1.55,5),mat(0x246b50));m.position.y=1.65+i*.65;m.castShadow=true;g.add(m)}}else{let m=new THREE.Mesh(new THREE.IcosahedronGeometry(.95,1),mat(0x347c4b));m.position.y=2.2;g.add(m)}parent.add(g);}
 function rock(parent,x,z,scale=1){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(.65*scale,0),mat(0x737d88));m.position.set(x,.35*scale,z);m.scale.set(1,.8,1.15);m.castShadow=true;parent.add(m);}
 function robloxPerson(parent,x,z,shirt=0x20a5a1,role='hero'){
- const g=new THREE.Group();g.position.set(x,0,z);g.name="robloxAvatar";
+ const g=new THREE.Group();g.position.set(x,0,z);g.name="robloxAvatar";g.userData.isProceduralAvatar=true;
  const skin=0xe9b88d,dark=0x20243a,shoe=0x171d2b;
  const head=new THREE.Group();head.name="head";head.position.set(0,1.78,0);g.add(head);
  // Classic Roblox proportions with layered, readable facial and hair details.
@@ -956,6 +956,71 @@ function addTomatoEducationProps(root,mode){
  for(let n=0;n<6;n++){const seed=new THREE.Mesh(new THREE.SphereGeometry(.07,7,5),yellow);seed.position.set(-4.05+(n%3)*.42,.47,.85+Math.floor(n/3)*.35);root.add(seed);}
  const watering=new THREE.Group();const can=new THREE.Mesh(new THREE.CylinderGeometry(.28,.3,.48,10),new THREE.MeshStandardMaterial({color:0x36a8d5,metalness:.15,roughness:.4}));can.rotation.z=Math.PI/2;watering.add(can);const spout=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,.55,8),can.material);spout.rotation.z=-.9;spout.position.set(.3,.2,0);watering.add(spout);watering.position.set(3,.42,1);root.add(watering);
 }
+/* Curated, rigged humanoid GLB library. All referenced packs are CC0 1.0. */
+const RIGGED_CHARACTER_CATALOG=[
+ {id:"farmer",url:"https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/farmer_bento.glb",tags:/petani|peternak|kebun|ladang|sawah|pertanian|tomat|jagung|ternak|panen|farm|farmer/},
+ {id:"mentor",url:"https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/mentor_zelia.glb",tags:/edukasi|sekolah|guru|murid|belajar|sains|laboratorium|eksperimen|sejarah|penjelasan/},
+ {id:"worker",url:"https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/crowd_worker_man_light_blue_shirt.glb",tags:/pekerja|teknisi|konstruksi|pabrik|mekanik|perbaikan/},
+ {id:"mechanic",url:"https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/head_mechanic_dito.glb",tags:/mekanik|mesin|bengkel|mobil|balapan/},
+ {id:"hero",url:"https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_01_hero.glb",tags:/pahlawan|superhero|petualangan|hero|penyelamat/},
+ {id:"knight",url:"https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_03_knight.glb",tags:/ksatria|kerajaan|kastil|pedang|medieval/},
+ {id:"wizard",url:"https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_05_wizard.glb",tags:/sihir|penyihir|wizard|fantasi|magic/},
+ {id:"pirate",url:"https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_06_pirate.glb",tags:/bajak laut|kapal bajak|pirate/},
+ {id:"astronaut",url:"https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_07_astronaut.glb",tags:/antariksa|luar angkasa|planet|roket|astronaut|mars|space/},
+ {id:"robot",url:"https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_08_robot.glb",tags:/robot|android|mesin pintar/},
+ {id:"zombie",url:"https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_09_zombie.glb",tags:/zombie|mayat hidup|hantu|horor|seram/},
+ {id:"princess",url:"https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_19_princess.glb",tags:/putri|princess|dongeng/}
+];
+const riggedCharacterCache=new Map();let riggedActorToken=0;
+function chooseRiggedCharacters(text){
+ const t=String(text||"").toLowerCase(),primary=RIGGED_CHARACTER_CATALOG.find(x=>x.tags.test(t))||RIGGED_CHARACTER_CATALOG[4];
+ let secondary=RIGGED_CHARACTER_CATALOG.find(x=>x.id==="mentor");
+ if(primary.id==="mentor")secondary=RIGGED_CHARACTER_CATALOG.find(x=>x.id==="worker");
+ else if(primary.id==="farmer")secondary=RIGGED_CHARACTER_CATALOG.find(x=>x.id==="worker");
+ else if(primary.id==="astronaut")secondary=RIGGED_CHARACTER_CATALOG.find(x=>x.id==="robot");
+ else if(primary.id==="hero")secondary=RIGGED_CHARACTER_CATALOG.find(x=>x.id==="zombie");
+ else if(primary.id==="knight"||primary.id==="wizard"||primary.id==="pirate")secondary=RIGGED_CHARACTER_CATALOG.find(x=>x.id==="princess");
+ else secondary=RIGGED_CHARACTER_CATALOG.find(x=>x.id==="mentor");
+ return [primary,secondary].filter(Boolean);
+}
+function loadRiggedCharacter(url){
+ if(!riggedCharacterCache.has(url)){
+  const promise=new Promise((resolve,reject)=>new THREE.GLTFLoader().load(url,gltf=>resolve(gltf),undefined,reject));
+  riggedCharacterCache.set(url,promise);promise.catch(()=>riggedCharacterCache.delete(url));
+ }
+ return riggedCharacterCache.get(url);
+}
+async function loadRiggedSceneActors(index,text,root,placeholders){
+ if(importedPreviewCharacters.some(Boolean))return;
+ const token=++riggedActorToken,chosen=chooseRiggedCharacters(text);
+ assetStatus("Memuat avatar Roblox rigged sesuai tema…");
+ const loaded=[];
+ for(let i=0;i<chosen.length;i++){
+  try{
+   const gltf=await loadRiggedCharacter(chosen[i].url);
+   if(token!==riggedActorToken||preview3D.lastIndex!==index)return;
+   const model=gltf.scene.clone(true);
+   model.name="RiggedStoryAvatar_"+chosen[i].id;
+   const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+   const scale=2.55/(Math.max(size.y,.01));model.scale.setScalar(scale);
+   model.position.set((i===0?-1.45:1.45)-center.x*scale,-box.min.y*scale,(i===0?1.05:-.55));
+   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace||m.map.colorSpace;if("roughness" in m)m.roughness=Math.max(.38,m.roughness??.65);});}}});
+   model.userData.isImportedCharacter=true;model.userData.isRiggedCatalogCharacter=true;
+   model.userData.clips=gltf.animations||[];model.userData.mixer=new THREE.AnimationMixer(model);
+   const idle=model.userData.clips.find(c=>/idle|stand|breath/i.test(c.name))||model.userData.clips[0];
+   if(idle){const action=model.userData.mixer.clipAction(idle);action.play();model.userData.activeClip=idle.name;}
+   root.add(model);loaded.push(model);
+  }catch(e){console.warn("Rigged avatar failed:",chosen[i].id,e);}
+ }
+ if(token!==riggedActorToken||preview3D.lastIndex!==index)return;
+ if(loaded.length){
+  placeholders.forEach(p=>{if(p&&!p.userData?.isImportedCharacter&&p.parent===root)root.remove(p);});
+  preview3D.actors=loaded;
+  loaded.forEach(actor=>playAvatarAction(actor,text));
+  assetStatus("Avatar rigged siap: "+loaded.map(x=>x.name.replace("RiggedStoryAvatar_","")).join(" + ")+" · "+loaded.reduce((n,x)=>n+x.userData.clips.length,0)+" animation clips.");
+  const state=$("renderModelCount");if(state)state.textContent=loaded.length+" avatar rigged";
+ }else assetStatus("Avatar katalog gagal dimuat; karakter cadangan tetap digunakan.");
+}
 function makePreviewScene(index){
  if(!setupPreview3D())return false;
  renderProgressReset(index);
@@ -1026,6 +1091,7 @@ function makePreviewScene(index){
  const a=importedPreviewCharacters[0]||robloxPerson(root,-1.15,1.1,isHero?0x1769d2:isFarm?0x4d8a45:0x20a5a1,roleA),b=importedPreviewCharacters[1]||robloxPerson(root,1.15,1.5,isHero?0x4a1f58:isFarm?0xc18b42:0xe0a13b,roleB);
  importedPreviewCharacters.forEach(model=>{if(model&&model.parent!==root)root.add(model);});
  preview3D.actors=[a,b];preview3D.lastIndex=index;
+ loadRiggedSceneActors(index,text,root,[a,b]);
  downloadStoryAssets(index);
  if(preview3D.actors.some(actor=>actor.userData?.isImportedCharacter))directImportedAnimation(text);
  preview3D.actors.filter(actor=>!actor.userData?.isImportedCharacter).forEach(actor=>playAvatarAction(actor,text));
