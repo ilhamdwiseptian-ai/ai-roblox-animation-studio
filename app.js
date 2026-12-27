@@ -130,7 +130,10 @@ $("generateSmart")?.addEventListener("click",async()=>{
  try{
   const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"story",theme,genre:$("genre").value,concept:$("concept").value,duration:Number($("duration").value),cast:charDescription(),reference:referenceNotes})});
   const data=await res.json();if(!res.ok||!data.story)throw new Error(data.error||"AI Director gagal membuat cerita.");
-  const story=data.story,items=story.scenes.slice(0,30),total=items.length;duration=Number($("duration").value);const rawSceneSeconds=items.map(x=>Math.max(1,Number(x.seconds)||duration/total));const rawSecondsTotal=rawSceneSeconds.reduce((a,b)=>a+b,0);
+  const story=data.story;
+  const researchPanel=$("researchPanel"),researchSummary=$("researchSummary"),researchSources=$("researchSources");
+  if(researchPanel){researchPanel.classList.remove("hidden");if(researchSummary)researchSummary.textContent=data.researchSummary||"Riset web tidak mengembalikan ringkasan.";if(researchSources){researchSources.replaceChildren();(data.researchSources||[]).forEach(src=>{const link=document.createElement("a");link.href=src.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=src.title||src.url;researchSources.appendChild(link);});}}
+  const items=story.scenes.slice(0,30),total=items.length;duration=Number($("duration").value);const rawSceneSeconds=items.map(x=>Math.max(1,Number(x.seconds)||duration/total));const rawSecondsTotal=rawSceneSeconds.reduce((a,b)=>a+b,0);
   scenes=items.map((x,i)=>({n:i+1,title:String(x.title||("Scene "+(i+1))),seconds:rawSceneSeconds[i]*duration/rawSecondsTotal,concept:$("concept").value,action:String(x.action||"")+ " Kamera: "+String(x.camera||"cinematic medium shot")+". Gerakan: "+String(x.motion||"natural character acting")+". Lokasi dan aset harus sesuai tema: "+theme+".",assets:Array.isArray(x.assets)?x.assets.join(", "):String(x.assets||""),sfx:String(x.sfx||"wind"),dialogue:String(x.dialogue||""),voiceStyle:currentConcept().voice,visualStyle:"Roblox 3D story-specific cinematic animation",prompt:"Roblox 3D animation. Tema: "+theme+". Scene "+(i+1)+": "+String(x.title||"")+". Aksi: "+String(x.action||"")+". Kamera: "+String(x.camera||"")+". Gerakan: "+String(x.motion||"")+". Aset: "+(Array.isArray(x.assets)?x.assets.join(", "):String(x.assets||""))+". Jaga konsistensi karakter: "+charDescription()+". No unrelated environment, no text, no watermark."}));
   timelineSelectedScene=0;renderScenes();draw(0);$("sceneCount").textContent=total+" scene · "+duration+" detik · AI Director";status.textContent="✓ "+(story.title||"Cerita AI selesai")+". "+(story.logline||"Storyboard dibuat oleh Gemini AI.")+" Model: "+(data.model||"Gemini")+". Buka tab Scene editor untuk melihat hasil.";goTab("scenes");renderAssets();
  }catch(e){status.textContent="❌ AI Director: "+(e.message||"Terjadi kesalahan")+". Pastikan Worker sudah di-deploy, Secret GEMINI_API_KEY terpasang, dan koneksi internet aktif.";}
@@ -598,6 +601,57 @@ $("generateAiVoice")?.addEventListener("click",async()=>{
  }catch(err){status.textContent="Gagal: "+err.message;alert("Gemini Voice: "+err.message);}
  finally{btn.disabled=false;btn.textContent="✨ Generate suara AI per scene";}
 });
+// Search and download licensed sound effects from Wikimedia Commons.
+$("searchOnlineSfx")?.addEventListener("click",async()=>{
+ const endpoint=$("voiceWorkerUrl")?.value.trim(),btn=$("searchOnlineSfx"),status=$("onlineSfxStatus"),box=$("onlineSfxResults");
+ if(!scenes.length)return alert("Buat cerita terlebih dahulu agar AI dapat memilih SFX sesuai adegan.");
+ if(!endpoint)return alert("Alamat Cloudflare Worker belum tersedia.");
+ btn.disabled=true;btn.textContent="⏳ AI memilih dan mencari SFX…";box.replaceChildren();status.textContent="Menganalisis kebutuhan suara berdasarkan tema dan adegan…";
+ try{
+  const chosen=scenes.slice(0,8),queries=[...new Set(chosen.map(scene=>{
+   const q=(scene.title+" "+scene.action+" "+scene.assets+" "+scene.sfx+" "+$("theme").value).toLowerCase();
+   if(/sekolah|kelas|guru|belajar|buku|edukasi|sains|eksperimen/.test(q))return "school bell classroom laboratory sound";
+   if(/hutan|burung|hewan|alam|kebun|sawah|gunung/.test(q))return "forest birds nature ambience";
+   if(/laut|pantai|ombak|sungai|air terjun/.test(q))return "ocean waves water ambience";
+   if(/kota|mobil|kendaraan|jalan|kereta/.test(q))return "city traffic vehicle sound";
+   if(/misteri|hantu|gelap|tegang/.test(q))return "cinematic suspense sound effect";
+   if(/aksi|berlari|jatuh|serang|ledak/.test(q))return "cinematic whoosh impact sound effect";
+   if(/musik|pesta|perayaan/.test(q))return "celebration chime crowd sound";
+   return (scene.sfx||"ambient")+" "+scene.title+" sound effect";
+  }))].slice(0,4);
+  let all=[];
+  for(let i=0;i<queries.length;i++){
+   status.textContent="Mencari SFX "+(i+1)+"/"+queries.length+": "+queries[i];
+   const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"sfx-search",query:queries[i]})});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"Pencarian audio gagal.");
+   all.push(...(data.files||[]).map(file=>({...file,query:queries[i]})));
+  }
+  const unique=[...new Map(all.map(f=>[f.url,f])).values()].slice(0,16);
+  if(!unique.length){status.textContent="Tidak ditemukan file audio yang cocok. Coba tema atau adegan yang lebih spesifik.";return;}
+  unique.forEach(file=>{
+   const card=document.createElement("article");card.className="online-sfx-card";
+   const title=document.createElement("b");title.textContent=file.title;
+   const info=document.createElement("p");info.textContent="Lisensi: "+file.license+" · "+file.artist;
+   const source=document.createElement("a");source.href=file.page;source.target="_blank";source.rel="noopener noreferrer";source.textContent="Lihat sumber & atribusi";
+   const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.src=file.url;
+   const download=document.createElement("button");download.type="button";download.className="secondary";download.textContent="⬇ Unduh SFX";
+   download.addEventListener("click",async()=>{
+    download.disabled=true;download.textContent="Mengunduh…";
+    try{
+     const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"sfx-download",url:file.url})});
+     const data=await response.json();if(!response.ok)throw new Error(data.error||"Unduhan gagal.");
+     const raw=atob(data.audioBase64),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+     const blob=new Blob([bytes],{type:data.mimeType||"audio/ogg"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=file.title.replace(/[^a-z0-9._-]/gi,"_");a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+     download.textContent="✓ Diunduh";
+    }catch(e){alert(e.message);download.textContent="⬇ Unduh SFX";}finally{download.disabled=false;}
+   });
+   card.append(title,info,audio,source,download);box.appendChild(card);
+  });
+  status.textContent="Ditemukan "+unique.length+" file audio dari Wikimedia Commons. Putar untuk preview; periksa lisensi dan atribusi di sumber sebelum digunakan.";
+ }catch(e){status.textContent="Gagal mencari SFX: "+e.message;}
+ finally{btn.disabled=false;btn.textContent="🔎 Cari SFX sesuai semua scene";}
+});
+
 $("stopAiVoice")?.addEventListener("click",()=>{const p=$("aiVoicePlayer");if(p)p.pause();if(activeSceneAudio){activeSceneAudio.pause();activeSceneAudio.currentTime=0;}speechRun++;if("speechSynthesis"in window)speechSynthesis.cancel();});
 
 
