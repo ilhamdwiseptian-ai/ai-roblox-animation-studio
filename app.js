@@ -250,3 +250,77 @@ $("generateAiVoice")?.addEventListener("click",async()=>{
  finally{btn.disabled=false;btn.textContent="✨ Generate suara AI";}
 });
 $("stopAiVoice")?.addEventListener("click",()=>{const p=$("aiVoicePlayer");if(p)p.pause();speechRun++;if("speechSynthesis"in window)speechSynthesis.cancel();});
+
+
+// Integrated real-time 3D storyboard preview (mobile-friendly procedural Roblox scene).
+let preview3D={renderer:null,scene:null,camera:null,root:null,actors:[],ready:false,lastIndex:-1};
+function setupPreview3D(){
+ const host=$("scene3dPreview");if(!host||!window.THREE)return false;
+ if(preview3D.ready)return true;
+ const w=Math.max(280,host.clientWidth||320),h=Math.max(320,host.clientHeight||420);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x829db8);
+ scene.fog=new THREE.Fog(0x829db8,22,55);
+ const camera=new THREE.PerspectiveCamera(48,w/h,.1,100);camera.position.set(8,7,11);camera.lookAt(0,1,0);
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));renderer.setSize(w,h);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ host.innerHTML="";host.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xe8f3ff,0x465344,1.35));
+ const sun=new THREE.DirectionalLight(0xffedcf,1.55);sun.position.set(7,13,8);sun.castShadow=true;scene.add(sun);
+ const root=new THREE.Group();scene.add(root);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(70,70),mat(0x506d50));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;root.add(floor);
+ preview3D={renderer,scene,camera,root,actors:[],ready:true,lastIndex:-1};
+ const resize=()=>{if(!preview3D.ready)return;const ww=Math.max(280,host.clientWidth),hh=Math.max(320,host.clientHeight);camera.aspect=ww/hh;camera.updateProjectionMatrix();renderer.setSize(ww,hh)};
+ if(window.ResizeObserver){new ResizeObserver(resize).observe(host)}else window.addEventListener("resize",resize);
+ return true;
+}
+function clearPreviewWorld(){
+ const root=preview3D.root;if(!root)return;
+ while(root.children.length>1){const o=root.children[root.children.length-1];root.remove(o);o.traverse?.(n=>{if(n.geometry)n.geometry.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose();}})}
+ preview3D.actors=[];
+}
+function makePreviewScene(index){
+ if(!setupPreview3D())return false;
+ const s=scenes[index]||{},root=preview3D.root,text=(s.title+" "+s.action+" "+$("theme").value).toLowerCase();
+ clearPreviewWorld();
+ const night=/malam|gelap|kabut|misteri|rahasia|bahaya/.test(text);
+ const water=/pantai|laut|sungai|air terjun/.test(text);
+ const urban=/kota|gedung|sekolah|jalan/.test(text);
+ preview3D.scene.background=new THREE.Color(night?0x202b48:water?0x79b5cb:urban?0x8aa8c2:0x8db5d4);
+ preview3D.scene.fog.color.copy(preview3D.scene.background);
+ const ground=root.children[0];ground.material.color.set(water?0x397d91:urban?0x69727c:0x506d50);
+ const keys=analyzeTheme($("theme").value);
+ if(keys.includes("mountain")||/gunung|puncak|lawu/.test(text))addAsset("mountain",root,-7,-7);
+ if(keys.includes("city")||urban){addAsset("house",root,-6,-4);addAsset("tower",root,6,-5);addAsset("car",root,5,4)}
+ if(keys.includes("beach")||water){addAsset("cloud",root,-5,-5);addAsset("rock",root,6,3)}
+ if(keys.includes("forest")||keys.includes("mountain")){addAsset("pine",root,-5,2);addAsset("pine",root,5,-3);addAsset("oak",root,7,5);addAsset("bush",root,-3,5)}
+ if(/tenda|kemah|camp|istirahat/.test(text)){addAsset("tent",root,5,2);addAsset("campfire",root,3,3)}
+ if(/rahasia|kristal|ajaib|petunjuk|misteri/.test(text)){addAsset("crystal",root,4,1);addAsset("portal",root,-4,-1)}
+ if(/batu|rintangan|jalan tertutup/.test(text))addAsset("rock",root,0,-2);
+ const a=robloxPerson(root,-1.15,1.1,0x20a5a1),b=robloxPerson(root,1.15,1.5,0xe0a13b);
+ preview3D.actors=[a,b];preview3D.lastIndex=index;
+ preview3D.camera.position.set(8,6.8,11);preview3D.camera.lookAt(0,1,0);
+ $("scene3dCaption").textContent="SCENE "+String(index+1).padStart(2,"0")+" / "+scenes.length+" · "+s.title+" — "+(s.dialogue||"").replace(/^[^:]{1,24}:\s*/,"");
+ return true;
+}
+function renderPreview3D(t,index){
+ if(!setupPreview3D())return;
+ if(index!==preview3D.lastIndex)makePreviewScene(index);
+ const phase=t*2.3,actors=preview3D.actors;
+ actors.forEach((a,i)=>{if(!a)return;a.position.x=(i===0?-1.15:1.15)+Math.sin(phase+i)*.18;a.position.y=Math.abs(Math.sin(phase*2+i))*0.07;a.rotation.y=(i===0?0.12:-0.12)+Math.sin(phase*.6+i)*.12;});
+ const cam=preview3D.camera;cam.position.x=8+Math.sin(t*.18)*1.5;cam.position.z=11+Math.cos(t*.15)*1.2;cam.lookAt(0,1,0);
+ preview3D.renderer.render(preview3D.scene,cam);
+}
+let previewPlayStart=0,previewLastScene=-1;
+$("play").onclick=()=>{
+ if(!scenes.length)return alert("Buat cerita terlebih dahulu.");
+ if(!window.THREE)return alert("Three.js belum termuat. Periksa koneksi internet lalu refresh.");
+ goTab("render");stop();if(!setupPreview3D())return;
+ const host=$("scene3dPreview");if(host.clientWidth===0){setTimeout(()=>$("play").click(),250);return}
+ previewPlayStart=performance.now();previewLastScene=-1;
+ const frame=now=>{const t=(now-previewPlayStart)/1000,idx=Math.min(scenes.length-1,Math.floor(t/(duration/scenes.length)));
+  if(idx!==previewLastScene){previewLastScene=idx;makePreviewScene(idx);playSfx(scenes[idx].sfx);}
+  renderPreview3D(t,idx);$("progressBar").style.width=Math.min(100,t/duration*100)+"%";$("timeLabel").textContent=fmt(Math.min(t,duration))+" / "+fmt(duration);
+  if(t<duration)raf=requestAnimationFrame(frame);else{raf=null;stopSfx();$("scene3dCaption").textContent="Preview 3D selesai. Tekan Putar preview untuk mengulang."}
+ };raf=requestAnimationFrame(frame);
+};
+$("stop").onclick=()=>{stop();stopSfx();if(preview3D.ready){makePreviewScene(0);renderPreview3D(0,0)}$("progressBar").style.width="0%";$("timeLabel").textContent="00:00 / "+fmt(duration)};
