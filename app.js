@@ -652,7 +652,43 @@ function selectStoryModels(rows,q){
  return chosen.length?chosen:ranked.slice(0,10).map(x=>x.m);
 }
 async function loadStoryGLB(m){if(storyModels.has(m.name))return storyModels.get(m.name);const bytes=await assetBytes(m.name,STORY_ASSET_BASE+m.src);const gltf=await new Promise((ok,no)=>new THREE.GLTFLoader().parse(bytes,"",ok,no));storyModels.set(m.name,gltf.scene);return gltf.scene;}
-async function downloadStoryAssets(i){const token=++storyLoadToken,s=scenes[i]||{};try{const rows=await storyCatalog();if(token!==storyLoadToken)return;const models=selectStoryModels(rows,(s.title||"")+" "+(s.action||"")+" "+$("theme").value);const group=new THREE.Group();group.name="downloadedCC0Assets";const spots=[[-8,-5],[8,-5],[-7,5],[7,5],[-4,-8],[4,-8],[0,8],[-9,0]];let n=0;assetStatus("AI memilih "+models.length+" model 3D yang sesuai cerita…");for(let k=0;k<models.length;k++){try{const src=await loadStoryGLB(models[k]);if(token!==storyLoadToken||preview3D.lastIndex!==i)return;const obj=src.clone(true);obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});const box=new THREE.Box3().setFromObject(obj),sz=box.getSize(new THREE.Vector3()),scale=3.2/(Math.max(sz.x,sz.y,sz.z)||1);obj.scale.setScalar(scale);const fitted=new THREE.Box3().setFromObject(obj),p=spots[k];obj.position.y-=fitted.min.y;obj.position.x+=p[0];obj.position.z+=p[1];obj.rotation.y=(k%4)*Math.PI/2;group.add(obj);n++;assetStatus("Mengunduh aset cerita "+n+"/"+models.length+" · "+models[k].name);}catch(e){}}if(token===storyLoadToken&&preview3D.lastIndex===i){preview3D.root.add(group);assetStatus("Dunia ditambah "+n+" model 3D CC0. Aset tersimpan di HP untuk digunakan lagi.");}}catch(e){assetStatus("Katalog aset tidak terjangkau. Preview dasar tetap berjalan.");}}
+async function downloadStoryAssets(i){
+ const token=++storyLoadToken,s=scenes[i]||{};
+ try{
+  const rows=await storyCatalog();
+  if(token!==storyLoadToken)return;
+  const query=(s.title||"")+" "+(s.action||"")+" "+(s.dialogue||"")+" "+$("theme").value;
+  const models=selectStoryModels(rows,query).slice(0,8);
+  const group=new THREE.Group();group.name="downloadedCC0Assets";
+  const spots=[[-5.5,-4.5],[5.5,-4.5],[-5.5,4.5],[5.5,4.5],[0,-6.5],[0,6.5],[-7,0],[7,0]];
+  let loaded=0,failed=0;
+  assetStatus("AI memilih "+models.length+" model 3D sesuai tema dan adegan…");
+  for(let k=0;k<models.length;k++){
+   if(token!==storyLoadToken||preview3D.lastIndex!==i)return;
+   try{
+    const source=await loadStoryGLB(models[k]);
+    if(token!==storyLoadToken||preview3D.lastIndex!==i)return;
+    const obj=source.clone(true);
+    obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();if("roughness" in o.material)o.material.roughness=Math.max(.48,o.material.roughness??.7);}}});
+    const box=new THREE.Box3().setFromObject(obj),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+    const category=models[k].category||"props";
+    const target=category==="buildings"?3.8:category==="vehicles"?2.6:category==="characters"?2.15:2.8;
+    const scale=target/(Math.max(size.x,size.y,size.z)||1);
+    obj.scale.setScalar(scale);
+    const p=spots[k],scaledCenter=center.multiplyScalar(scale);
+    obj.position.set(p[0]-scaledCenter.x,-box.min.y*scale,p[1]-scaledCenter.z);
+    obj.rotation.y=(k%4)*Math.PI/2;
+    obj.userData.sourceAsset=models[k].name;
+    group.add(obj);loaded++;
+    assetStatus("Memuat model 3D nyata "+loaded+"/"+models.length+" · "+models[k].name);
+   }catch(e){failed++;}
+  }
+  if(token===storyLoadToken&&preview3D.lastIndex===i){
+   if(loaded)preview3D.root.add(group);
+   assetStatus(loaded+" model GLB CC0 berhasil ditambahkan ke adegan"+(failed?" · "+failed+" model dilewati":"")+".");
+  }
+ }catch(e){assetStatus("Katalog aset 3D tidak dapat diakses. Periksa koneksi internet; preview dasar tetap tersedia.");}
+}
 
 function makePreviewScene(index){
  if(!setupPreview3D())return false;
