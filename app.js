@@ -44,7 +44,7 @@ function analyzeTheme(theme){
  const t=String(theme||"").toLowerCase(),keys=[];
  const tests=[
  ["mountain",/gunung|mendaki|lawu|puncak|pendaki|bukit/],
- ["farm",/tani|pertanian|peternak|ternak|sapi|kambing|ayam|domba|kuda|kebun|sawah|ladang|panen|farm/],
+ ["farm",/tani|pertanian|peternak|ternak|sapi|kambing|ayam|domba|kuda|kebun|sawah|ladang|panen|farm|wortel|tomat|jagung|sayuran|benih|bibit|menyemai|menanam/],
  ["forest",/hutan|pohon|rimba|alam|hewan|dinosaurus|satwa|taman|kebun binatang/],
  ["city",/kota|gedung|jalan|mall|urban|mobil|lalu lintas|apartemen/],
  ["beach",/pantai|laut|samudra|kapal|pulau|ikan|bawah laut|nelayan/],
@@ -287,12 +287,12 @@ function animateSceneInteraction(t,index){
   }
  });
  const cam=preview3D.camera,orbit=t*.22;
- let targetX=0,targetY=1.1,targetZ=0,dist=9,height=5.2;
- if(run||fight){dist=7.2;height=4.2;targetX=Math.sin(t*.8)*.45;}
- else if(jump){dist=8;height=6.3;targetY=1.7;}
- else if(talk){dist=6.6;height=4.0;targetY=1.35;}
- else if(index%3===0){dist=11;height=7.0;}
- else if(index%3===1){dist=8;height=4.8;}
+ let targetX=0,targetY=1.75,targetZ=0,dist=6.1,height=3.9;
+ if(run||fight){dist=5.6;height=3.35;targetX=Math.sin(t*.8)*.3;}
+ else if(jump){dist=6.2;height=4.4;targetY=2.0;}
+ else if(talk){dist=5.1;height=3.1;targetY=1.8;}
+ else if(index%3===0){dist=6.8;height=4.4;}
+ else if(index%3===1){dist=5.8;height=3.7;}
  const desired=new THREE.Vector3(targetX+Math.sin(orbit)*dist*.62,height,targetZ+Math.cos(orbit)*dist);
  cam.position.lerp(desired,.045);cam.lookAt(targetX,targetY,targetZ);
  preview3D.ambient?.forEach(item=>{if(item.type==="tree")item.object.rotation.z=Math.sin(t*.8+item.phase)*.025;if(item.type==="firelight")item.object.intensity=1.6+Math.sin(t*11)*.55;if(item.type==="particles")item.object.rotation.y=t*.025;if(item.type==="beetle"){item.object.position.x+=Math.sin(t*1.7+item.phase)*.002;item.object.rotation.y=Math.sin(t*2+item.phase)*.35;}if(item.type==="rain")item.object.position.y=-((t*5)%3);if(item.type==="beetle"){item.object.position.x+=Math.sin(t*1.8+item.phase)*.002;item.object.position.y=.96+Math.sin(t*5+item.phase)*.08;item.object.rotation.y=t*.9+item.phase;}});
@@ -1002,7 +1002,7 @@ async function loadRiggedSceneActors(index,text,root,placeholders){
    const model=gltf.scene.clone(true);
    model.name="RiggedStoryAvatar_"+chosen[i].id;
    const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
-   const scale=2.55/(Math.max(size.y,.01));model.scale.setScalar(scale);
+   const scale=3.65/(Math.max(size.y,.01));model.scale.setScalar(scale);
    model.position.set((i===0?-1.45:1.45)-center.x*scale,-box.min.y*scale,(i===0?1.05:-.55));
    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace||m.map.colorSpace;if("roughness" in m)m.roughness=Math.max(.38,m.roughness??.65);});}}});
    model.userData.isImportedCharacter=true;model.userData.isRiggedCatalogCharacter=true;
@@ -1086,7 +1086,7 @@ function makePreviewScene(index){
  if(/menanam|menyiram|memanen|sawah|ladang|kebun/.test(text)){for(let row=0;row<3;row++)for(let col=0;col<5;col++)block(root,-4+col*2,.35,-3+row*1.7,.12,.7,.12,0x398b48);}
  if(/sungai|air|pantai|laut/.test(text)){const waterPlane=new THREE.Mesh(new THREE.PlaneGeometry(5,16),mat(0x3e9fbd));waterPlane.rotation.x=-Math.PI/2;waterPlane.position.set(5,.025,0);root.add(waterPlane);}
  const isHero=/superhero|super hero|pahlawan super|superman|batman|spiderman|spider-man|iron man|avenger|penyelamat berkostum|penjahat super|villain|robot raksasa/.test(text);
- const isFarm=/petani|peternak|kebun|ladang|jagung|sawah|ternak|kandang|cow|corn|farm|farmer/.test(text);
+ const isFarm=/petani|peternak|kebun|ladang|jagung|sawah|ternak|kandang|cow|corn|farm|farmer|wortel|tomat|sayuran|benih|bibit|menyemai|menanam/.test(text);
  const roleA=isHero?"hero":isFarm?"farmer":"partner",roleB=isHero?"villain":isFarm?"farmer":"partner";
  const a=importedPreviewCharacters[0]||robloxPerson(root,-1.15,1.1,isHero?0x1769d2:isFarm?0x4d8a45:0x20a5a1,roleA),b=importedPreviewCharacters[1]||robloxPerson(root,1.15,1.5,isHero?0x4a1f58:isFarm?0xc18b42:0xe0a13b,roleB);
  importedPreviewCharacters.forEach(model=>{if(model&&model.parent!==root)root.add(model);});
