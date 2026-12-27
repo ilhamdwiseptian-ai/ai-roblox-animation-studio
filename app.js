@@ -459,7 +459,7 @@ function robloxPerson(parent,x,z,shirt=0x20a5a1,role='hero'){
 function playAvatarAction(actor,sceneText){
  if(!actor?.userData?.mixer)return;
  const text=String(sceneText||"").toLowerCase(),clips=actor.userData.clips||[];
- const pattern=/lari|mengejar|melarikan|berlari/.test(text)?/run/i:/melompat|loncat/.test(text)?/jump/i:/melambai|menyapa|melambaikan/.test(text)?/wave/i:/menanam|menyiram|memeriksa|mengambil|memanen|memberi pakan|memungut|bekerja|membersihkan/.test(text)?/work/i:/berbicara|menjelaskan|berdialog|bertemu|mengajak|menyerahkan|membantu/.test(text)?/talk/i:/berjalan|perjalanan|menuju|pergi|berangkat|menyeberang/.test(text)?/walk/i:/idle/i;
+ const pattern=/lari|mengejar|melarikan|berlari/.test(text)?/run/i:/melompat|loncat/.test(text)?/jump/i:/menanam|menyiram|memeriksa|mengambil|memanen|memberi pakan|memungut|bekerja|membersihkan|menggali|memperbaiki/.test(text)?/push|work|point/i:/menunjuk|menjelaskan|menerangkan|memperlihatkan|menunjukkan/.test(text)?/point|wave/i:/melambai|menyapa|melambaikan|berbicara|menjelaskan|berdialog|bertemu|mengajak|menyerahkan|membantu/.test(text)?/wave|cheer/i:/berjalan|perjalanan|menuju|pergi|berangkat|menyeberang/.test(text)?/walk/i:/idle|stand/i;
  const next=clips.find(c=>pattern.test(c.name))||clips[0];if(actor.userData.activeClip===next.name)return;
  actor.userData.mixer.stopAllAction();const action=actor.userData.mixer.clipAction(next);action.reset().fadeIn(.18).play();actor.userData.activeClip=next.name;
 }
@@ -731,7 +731,7 @@ function setupPreview3D(){
 function clearPreviewWorld(){
  const root=preview3D.root;if(!root)return;
  for(let i=root.children.length-1;i>=1;i--){
-  const o=root.children[i];if(o.userData?.isImportedCharacter)continue;
+  const o=root.children[i];if(o.userData?.isImportedCharacter&&!o.userData?.isRiggedCatalogCharacter)continue;
   root.remove(o);o.traverse?.(n=>{if(n.geometry)n.geometry.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose();}});
  }
  preview3D.actors=importedPreviewCharacters.filter(Boolean);
