@@ -45,13 +45,44 @@ export default {
     try {
       const body = await request.json();
       if (body.mode === "reference") return await readReference(String(body.url || ""));
+      if (body.mode === "sfx-search") {
+        const query=String(body.query||"").trim().slice(0,180);
+        if(!query)return json({error:"Masukkan kata kunci efek suara."},400);
+        const params=new URLSearchParams({action:"query",format:"json",origin:"*",generator:"search",gsrsearch:"filetype:audio "+query+" (filetype:ogg OR filetype:wav OR filetype:mp3)",gsrnamespace:"6",gsrlimit:"12",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"320"});
+        const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString(),{headers:{"User-Agent":"RobloxAnimationStudio/1.0 (sound-effects search)"}});
+        if(!response.ok)return json({error:"Pencarian Wikimedia Commons gagal."},502);
+        const data=await response.json(),pages=Object.values(data.query?.pages||{});
+        const files=pages.map(p=>{const info=p.imageinfo?.[0]||{},meta=info.extmetadata||{};return {title:String(p.title||"").replace(/^File:/,""),url:info.url||"",thumb:info.thumburl||"",license:String(meta.LicenseShortName?.value||meta.License?.value||"Lisensi tidak diketahui").replace(/<[^>]*>/g,"").slice(0,120),artist:String(meta.Artist?.value||"Tidak dicantumkan").replace(/<[^>]*>/g,"").slice(0,180),description:String(meta.ImageDescription?.value||"").replace(/<[^>]*>/g,"").slice(0,240),page:"https://commons.wikimedia.org/wiki/"+encodeURIComponent(p.title||"").replace(/%3A/g,":")};}).filter(x=>x.url&&/\.(ogg|oga|wav|mp3|flac)(\?|$)/i.test(x.url));
+        return json({files:files.slice(0,10),source:"Wikimedia Commons",query});
+      }
+      if (body.mode === "sfx-download") {
+        let target;try{target=new URL(String(body.url||""));}catch{return json({error:"URL audio tidak valid."},400);}
+        if(target.hostname!=="upload.wikimedia.org"||!/^https:$/.test(target.protocol)||!/\.(ogg|oga|wav|mp3|flac)$/i.test(target.pathname))return json({error:"Hanya file audio Wikimedia Commons yang diizinkan."},400);
+        const audio=await fetch(target.toString(),{headers:{"User-Agent":"RobloxAnimationStudio/1.0"}});
+        if(!audio.ok)return json({error:"File audio tidak dapat diunduh."},502);
+        const bytes=await audio.arrayBuffer();if(bytes.byteLength>12*1024*1024)return json({error:"File audio melebihi batas 12 MB."},413);
+        const data=Array.from(new Uint8Array(bytes),b=>String.fromCharCode(b)).join("");
+        return json({audioBase64:btoa(data),mimeType:audio.headers.get("content-type")||"audio/ogg",size:bytes.byteLength});
+      }
+
       if (body.mode === "story") {
         if (!env.GEMINI_API_KEY) return json({error:"Secret GEMINI_API_KEY belum dipasang di Cloudflare Worker."},500);
         const theme=String(body.theme||"").trim().slice(0,700), genre=String(body.genre||"Petualangan").slice(0,100), concept=String(body.concept||"petualangan").slice(0,100), duration=Math.max(15,Math.min(180,Number(body.duration)||60)), cast=String(body.cast||"Dua karakter Roblox dengan identitas visual berbeda.").slice(0,1800), reference=String(body.reference||"").slice(0,3500);
         if(!theme)return json({error:"Masukkan tema cerita."},400);
+        const researchPrompt="Lakukan riset web untuk tema video berikut: "+theme+". Cari fakta, konteks, istilah penting, lokasi/objek nyata, dan hal yang perlu dihindari agar cerita akurat. Prioritaskan sumber tepercaya dan terbaru jika relevan. Untuk tema fiksi, riset referensi visual/konteks dunia tanpa mengubah premis pengguna. Tulis ringkasan bahasa Indonesia 5-10 poin, pisahkan fakta dan ide kreatif, jangan mengarang sumber.";
+        let researchText="",researchSources=[];
+        try{
+          const researchResponse=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="+encodeURIComponent(env.GEMINI_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:researchPrompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:0.25}})});
+          const researchData=await researchResponse.json();
+          if(researchResponse.ok){
+            researchText=researchData.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").slice(0,9000)||"";
+            const chunks=researchData.candidates?.[0]?.groundingMetadata?.groundingChunks||[];
+            researchSources=chunks.map(c=>c.web).filter(x=>x?.uri).slice(0,8).map(x=>({title:String(x.title||x.uri).slice(0,180),url:x.uri}));
+          }else researchText="Riset web tidak tersedia: "+(researchData.error?.message||"lanjutkan dengan pengetahuan model.");
+        }catch(e){researchText="Riset web tidak tersedia: "+String(e?.message||e).slice(0,160);}
         const prompt="Kamu adalah AI Film Director, penulis skenario, storyboard artist, dan animation director khusus animasi Roblox 3D.\n"+
           "Buat cerita orisinal berbahasa Indonesia berdasarkan tema pengguna. Jangan mengganti tema atau menyisipkan tema lain. Genre pilihan: "+genre+". Konsep: "+concept+". Durasi total: "+duration+" detik. Karakter: "+cast+". Referensi tambahan: "+(reference||"Tidak ada")+".\n"+
-          "ATURAN GENRE EDUKASI: Jika genre mengandung Edukasi, Sains, Sejarah, atau Lingkungan, buat video pembelajaran yang akurat, runtut, menarik, dan sesuai usia umum. Narator menjadi guru/pemandu yang menjelaskan fakta singkat; aktor berdialog sebagai murid/penanya atau demonstrator dengan suara berbeda. Setiap scene harus memvisualisasikan tepat hal yang sedang dijelaskan dalam dialog, memakai objek/label/eksperimen/lingkungan relevan. Sertakan pembukaan tujuan belajar, penjelasan bertahap, contoh atau demonstrasi, rangkuman, dan satu pertanyaan/refleksi. Jangan membuat fakta ilmiah atau sejarah palsu; bila tidak yakin, gunakan penjelasan umum yang aman dan tandai ketidakpastian.\n"+
+          "HASIL RISET WEB WAJIB DIGUNAKAN SEBAGAI KONTEKS: "+(researchText||"Tidak ada hasil riset.")+". Jangan menyalin mentah; gunakan fakta relevan untuk alur, dialog, visual, dan properti. Jangan mengada-ada fakta yang bertentangan dengan riset.\n"+"ATURAN GENRE EDUKASI: Jika genre mengandung Edukasi, Sains, Sejarah, atau Lingkungan, buat video pembelajaran yang akurat, runtut, menarik, dan sesuai usia umum. Narator menjadi guru/pemandu yang menjelaskan fakta singkat; aktor berdialog sebagai murid/penanya atau demonstrator dengan suara berbeda. Setiap scene harus memvisualisasikan tepat hal yang sedang dijelaskan dalam dialog, memakai objek/label/eksperimen/lingkungan relevan. Sertakan pembukaan tujuan belajar, penjelasan bertahap, contoh atau demonstrasi, rangkuman, dan satu pertanyaan/refleksi. Jangan membuat fakta ilmiah atau sejarah palsu; bila tidak yakin, gunakan penjelasan umum yang aman dan tandai ketidakpastian.\n"+
           "ATURAN UTAMA KESETIAAN TEMA (WAJIB): Tema pengguna adalah satu-satunya subjek cerita. Sebelum menulis, identifikasi secara internal 3-6 entitas inti yang eksplisit disebut atau secara langsung tersirat dari tema (misalnya nama tempat, jenis hewan, profesi, produk, aktivitas, fenomena). Jangan pindah ke petualangan generik, superhero, hutan, gunung, atau fantasi kecuali memang diminta. Setiap scene harus menyebut atau memperlihatkan setidaknya satu entitas inti tema dan menjelaskan aksi spesifik yang berkaitan langsung dengannya. Minimal 80% judul, aksi, dialog, dan aset harus relevan langsung dengan tema. Jika tema adalah topik faktual/edukasi, pertahankan fakta dan urutan proses yang benar; jangan menciptakan konflik fiksi yang mengubah inti topik. Jangan menambahkan karakter, lokasi, benda, atau konflik yang tidak relevan. Jika tema sangat singkat, kembangkan hanya dari makna tema tersebut, bukan dari template petualangan.\n"+
           "PENTING: jangan gunakan template cerita generik atau alur yang sama dari permintaan lain. Baca tema secara spesifik dan tentukan tokoh, tujuan, lokasi, konflik, objek penting, serta penyelesaian yang hanya masuk akal untuk tema ini. Sebutkan nama tempat/objek/aktivitas khas tema pada banyak scene. Jangan mengulang dialog generik seperti ayo lanjutkan, kita berhasil, atau kerja sama membuat kita kuat kecuali benar-benar sesuai konteks. Setiap scene harus memajukan plot dengan informasi atau kejadian baru. Buat plot yang berbeda dari cerita petualangan standar. Jika tema berupa topik faktual, buat cerita yang tetap akurat dan relevan.\n"+
           "TENTUKAN SENDIRI jumlah scene yang paling tepat untuk durasi "+duration+" detik. Jangan memaksakan 20 scene. Gunakan sekitar 1 scene per 5-10 detik sebagai panduan: 60 detik biasanya 6-12 scene, 120 detik 10-18 scene, 180 detik 15-25 scene. Jumlah akhir harus mengikuti kompleksitas cerita dan ritme. Pastikan total nilai seconds seluruh scene mendekati durasi video. Buat alur sebab-akibat: pembukaan, tujuan, konflik meningkat, titik balik, klimaks, resolusi. Tiap scene wajib punya lokasi, aksi spesifik, props/lingkungan, kamera, gerakan yang dapat dianimasikan. Variasikan establishing, close-up, tracking, orbit, low-angle, over-shoulder. Jangan mengulang lokasi/aksi/props tanpa alasan. Karakter konsisten, kostum/warna/role berbeda. Gerakan konkret: walk/run/jump/fly/punch/dodge/fall/roll/rescue/point/react/idle; hindari hanya berdiri atau bergoyang. Dialog alami dan sesuai kejadian. Jangan gunakan Gunung Lawu kecuali diminta. Aset harus spesifik dan relevan.\n"+
@@ -60,7 +91,7 @@ export default {
         const result=await api.json();
         if(!api.ok)return json({error:result.error?.message||"Gemini gagal membuat cerita."},api.status);
         const raw=result.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
-        try { const story=JSON.parse(raw); if(!Array.isArray(story.scenes)||story.scenes.length<4)return json({error:"AI belum menghasilkan storyboard yang cukup. Coba lagi."},502); story.scenes=story.scenes.slice(0,30); return json({story,model:"gemini-3.5-flash-lite"}); }
+        try { const story=JSON.parse(raw); if(!Array.isArray(story.scenes)||story.scenes.length<4)return json({error:"AI belum menghasilkan storyboard yang cukup. Coba lagi."},502); story.scenes=story.scenes.slice(0,30); return json({story,model:"gemini-3.5-flash-lite",researchSummary:researchText,researchSources}); }
         catch(e){return json({error:"Format jawaban AI tidak valid. Coba generate lagi."},502);}
       }
       if (!env.GEMINI_API_KEY) return json({ error: "Secret GEMINI_API_KEY belum dipasang di Cloudflare Worker." }, 500);
