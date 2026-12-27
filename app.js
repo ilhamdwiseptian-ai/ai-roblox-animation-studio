@@ -485,7 +485,54 @@ case"portal":{let ring=new THREE.Mesh(new THREE.TorusGeometry(.85,.15,8,24),new 
 case"cloud":{for(let i=0;i<4;i++){let m=new THREE.Mesh(new THREE.SphereGeometry(.45,8,6),mat(0xe9f0fa));m.position.set((i-1.5)*.55,3+Math.sin(i)*.15,0);g.add(m)}break;}
 }parent.add(g);}
 function init3D(){if(threeReady)return true;if(!window.THREE||!$("threeStage"))return false;const stage=$("threeStage");threeScene=new THREE.Scene();threeScene.background=new THREE.Color(0x8db5d4);threeScene.fog=new THREE.Fog(0x8db5d4,18,42);threeCamera=new THREE.PerspectiveCamera(45,stage.clientWidth/430,.1,100);threeCamera.position.set(10,9,13);threeRenderer=new THREE.WebGLRenderer({antialias:true,alpha:false});threeRenderer.setPixelRatio(Math.min(devicePixelRatio,1.7));threeRenderer.setSize(stage.clientWidth,430);threeRenderer.shadowMap.enabled=true;threeRenderer.shadowMap.type=THREE.PCFSoftShadowMap;stage.innerHTML="";stage.appendChild(threeRenderer.domElement);threeScene.add(new THREE.HemisphereLight(0xe8f5ff,0x4a5948,1.2));let sun=new THREE.DirectionalLight(0xfff1d6,1.5);sun.position.set(7,13,8);sun.castShadow=true;threeScene.add(sun);threeRoot=new THREE.Group();threeScene.add(threeRoot);let ground=new THREE.Mesh(new THREE.PlaneGeometry(40,40),mat(0x557b55));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;threeRoot.add(ground);robloxPerson(threeRoot,0,0);addAsset("mountain",threeRoot,-7,-5);addAsset("pine",threeRoot,-5,3);addAsset("pine",threeRoot,5,-3);addAsset("rock",threeRoot,3,3);threeReady=true;let down=null;threeRenderer.domElement.addEventListener("pointerdown",e=>{down={x:e.clientX,angle:threeAngle};threeRenderer.domElement.setPointerCapture(e.pointerId)});threeRenderer.domElement.addEventListener("pointermove",e=>{if(down){threeAngle=down.angle+(e.clientX-down.x)*.008;threeCamera.position.x=Math.sin(threeAngle)*16;threeCamera.position.z=Math.cos(threeAngle)*16;threeCamera.lookAt(0,1,0)}});threeRenderer.domElement.addEventListener("pointerup",()=>down=null);function loop(){requestAnimationFrame(loop);threeRenderer.render(threeScene,threeCamera)}loop();window.addEventListener("resize",()=>{if(!threeRenderer)return;let w=stage.clientWidth;threeCamera.aspect=w/430;threeCamera.updateProjectionMatrix();threeRenderer.setSize(w,430)});return true;}
-function build3D(){if(!init3D()){setTimeout(build3D,400);return}while(threeRoot.children.length>1){let o=threeRoot.children[1];threeRoot.remove(o)}let keys=analyzeTheme($("theme").value),ids=[];if(keys.includes("mountain"))ids.push("mountain","pine","rock","tent","campfire","backpack","sign","cloud");if(keys.includes("forest"))ids.push("oak","pine","bush","rock");if(keys.includes("city"))ids.push("house","tower","car","sign");if(keys.includes("beach"))ids.push("rock","cloud","pine");if(keys.includes("school"))ids.push("house","sign");if(keys.includes("space"))ids.push("crystal","portal","cloud");if(keys.includes("fantasy"))ids.push("crystal","portal","tower");if(keys.includes("farm"))ids.push("barn","fence","hay","trough","tractor","crop","windmill","cow","cow","sheep","chicken","goat","horse","duck","dog");ids=[...new Set(ids)];let positions=[[-7,-4],[-5,4],[5,-4],[7,4],[-8,1],[8,-1],[-2,-7],[3,7],[0,-5],[0,6]];ids.forEach((id,i)=>{let p=positions[i%positions.length];addAsset(id,threeRoot,p[0],p[1])});robloxPerson(threeRoot,-1,0,0x20a5a1);robloxPerson(threeRoot,1.2,.6,0xe0a13b);$("asset3dSummary").textContent="Dunia 3D dibuat: "+ids.length+" jenis asset · kategori "+keys.map(k=>ASSET_CATALOG[k]?.label||k).join(", ")+". Asset saat ini berupa model blocky prosedural yang ringan dan dapat dikembangkan dengan GLB/GLTF.";render3DCatalog();}
+async function build3D(){
+ if(!init3D()){setTimeout(build3D,400);return}
+ while(threeRoot.children.length>1){const o=threeRoot.children[1];threeRoot.remove(o)}
+ const theme=$("theme").value.trim(),keys=analyzeTheme(theme);
+ const storyText=scenes.map(x=>[x.title,x.action,x.assets,x.dialogue].join(" ")).join(" ");
+ const text=(theme+" "+storyText).toLowerCase();
+ const ids=[];
+ const add=(...names)=>names.forEach(n=>{if(!ids.includes(n))ids.push(n)});
+ if(/gunung|mountain|lawu|pendakian|puncak|kawah|vulkan/.test(text))add("mountain","pine","rock","tent","backpack","sign","cloud");
+ if(/hutan|forest|pohon|rimba|satwa/.test(text))add("oak","pine","bush","rock","campfire");
+ if(/kota|gedung|jalan|urban|apartemen/.test(text))add("house","tower","car","sign");
+ if(/pantai|laut|sungai|danau|air terjun|kapal/.test(text))add("rock","cloud","pine","boat");
+ if(/sekolah|kelas|kampus|murid|guru/.test(text))add("house","sign","backpack");
+ if(/antariksa|planet|roket|alien|astronaut|mars|luar angkasa/.test(text))add("rocket","portal","crystal","cloud");
+ if(/sihir|ajaib|fantasi|kastil|naga|kerajaan|penyihir/.test(text))add("crystal","portal","tower","rock");
+ if(/sapi|kambing|ayam|domba|ternak|peternak|kandang|panen|sawah|ladang|pertanian/.test(text))add("barn","fence","hay","trough","tractor","crop","windmill","cow","sheep","chicken","goat","horse","duck");
+ if(/rumah sakit|dokter|medis|klinik|pasien/.test(text))add("house","sign","car");
+ if(/sepak bola|basket|stadion|olahraga|balapan/.test(text))add("car","sign","house");
+ if(/rumah|keluarga|dapur|kamar|interior/.test(text))add("house","sign");
+ if(/restoran|makanan|memasak|chef|kafe|bakery/.test(text))add("house","sign","table","food");
+ if(!ids.length)add("house","oak","pine","sign","backpack","rock");
+ const positions=[[-6,-4],[-4,4],[4,-4],[6,4],[-7,1],[7,-1],[-2,-6],[2,6],[0,-5],[0,5],[ -5,-1],[5,1]];
+ ids.slice(0,12).forEach((id,i)=>{const p=positions[i%positions.length];try{addAsset(id,threeRoot,p[0],p[1])}catch(e){}});
+ robloxPerson(threeRoot,-1.15,0,0x2367d1,"hero");
+ robloxPerson(threeRoot,1.15,.8,0xe09a38,"partner");
+ $("asset3dSummary").textContent="Menyusun dunia untuk tema: "+(theme||"tema umum")+". Mengambil properti spesifik dari cerita dan model 3D online…";
+ render3DCatalog();
+ try{
+  const rows=await storyCatalog();
+  const query=theme+" "+storyText;
+  const models=selectStoryModels(rows,query).slice(0,8);
+  const spots=[[-4.5,-3.5],[4.5,-3.5],[-4.5,3.5],[4.5,3.5],[0,-5],[0,5],[-6,0],[6,0]];
+  let loaded=0;
+  for(let i=0;i<models.length;i++){
+   try{
+    const source=await loadStoryGLB(models[i]),obj=source.clone(true);
+    obj.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material)n.material=n.material.clone()}});
+    const box=new THREE.Box3().setFromObject(obj),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+    const scale=2.8/(Math.max(size.x,size.y,size.z)||1);obj.scale.setScalar(scale);
+    const p=spots[i];obj.position.set(p[0]-center.x*scale,-box.min.y*scale,p[1]-center.z*scale);
+    obj.userData.sourceAsset=models[i].name;threeRoot.add(obj);loaded++;
+   }catch(e){}
+  }
+  $("asset3dSummary").textContent="Dunia 3D tema “"+theme+"” selesai. "+ids.length+" properti tematik + "+loaded+" model GLB online berhasil dimuat.";
+ }catch(e){
+  $("asset3dSummary").textContent="Dunia 3D tema “"+theme+"” dibuat dengan "+ids.length+" properti tematik. Katalog GLB online gagal dimuat; periksa koneksi internet.";
+ }
+}
 async function render3DCatalog(){
  const el=$("asset3dCatalog");if(!el)return;
  el.innerHTML='<div class="asset-category">Mengambil katalog aset 3D publik…</div>';
@@ -657,7 +704,7 @@ async function downloadStoryAssets(i){
  try{
   const rows=await storyCatalog();
   if(token!==storyLoadToken)return;
-  const query=(s.title||"")+" "+(s.action||"")+" "+(s.dialogue||"")+" "+$("theme").value;
+  const query=(s.title||"")+" "+(s.action||"")+" "+(s.assets||"")+" "+(s.dialogue||"")+" "+$("theme").value;
   const models=selectStoryModels(rows,query).slice(0,8);
   const group=new THREE.Group();group.name="downloadedCC0Assets";
   const spots=[[-5.5,-4.5],[5.5,-4.5],[-5.5,4.5],[5.5,4.5],[0,-6.5],[0,6.5],[-7,0],[7,0]];
@@ -692,7 +739,7 @@ async function downloadStoryAssets(i){
 
 function makePreviewScene(index){
  if(!setupPreview3D())return false;
- const s=scenes[index]||{},root=preview3D.root,text=(s.title+" "+s.action+" "+$("theme").value).toLowerCase();
+ const s=scenes[index]||{},root=preview3D.root,text=(s.title+" "+s.action+" "+(s.assets||"")+" "+$("theme").value).toLowerCase();
  clearPreviewWorld();
  const night=/malam|gelap|kabut|misteri|rahasia|bahaya/.test(text)||/tanda bahaya|tanda-tanda/.test(text);
  const water=/pantai|laut|sungai|air terjun/.test(text);
