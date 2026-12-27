@@ -18,6 +18,13 @@ class MainActivity : Activity() {
     private var engine: Engine? = null
     private var modelReady = false
     private val modelFile get() = File(filesDir, "models/gemma3-1b-it-int4.litertlm")
+    private fun provisionBundledModel(): File {
+        val target = modelFile
+        if (target.exists() && target.length() > 500_000_000L) return target
+        target.parentFile?.mkdirs()
+        assets.open("gemma3-1b-it-int4.litertlm").use { input -> target.outputStream().use { output -> input.copyTo(output) } }
+        return target
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,8 +45,8 @@ class MainActivity : Activity() {
     private fun initializeLocalModel() {
         scope.launch(Dispatchers.IO) {
             try {
-                if (!modelFile.exists()) throw IllegalStateException("Model Gemma belum dipasang di paket APK.")
-                val e = Engine(EngineConfig(modelPath = modelFile.absolutePath))
+                val packagedModel = provisionBundledModel()
+                val e = Engine(EngineConfig(modelPath = packagedModel.absolutePath))
                 e.initialize()
                 engine = e
                 modelReady = true
@@ -60,14 +67,15 @@ class MainActivity : Activity() {
                     try {
                         val prompt = """
                             Kamu adalah penulis storyboard animasi Roblox edukatif.
-                            Kembalikan JSON valid dengan properti title, logline, scenes.
+                            Kembalikan JSON valid dengan properti story yang berisi title, logline, scenes.
                             Setiap scene wajib memiliki title, seconds, action, assets, dialogue, sfx, camera, motion, visual.
                             Gerakan aktor harus konkret dan bisa dianimasikan. Tema harus tetap persis sesuai permintaan.
                             Permintaan pengguna: $requestJson
                         """.trimIndent()
                         val output = StringBuilder()
                         conversation.sendMessageStream(prompt).collect { output.append(it) }
-                        output.toString()
+                        val raw = output.toString().trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+                        """{"story":$raw,"model":"Gemma 3 1B IT (local)"}"""
                     } finally {
                         conversation.close()
                     }
