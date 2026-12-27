@@ -753,9 +753,9 @@ async function downloadStoryAssets(i){
   }
   if(token===storyLoadToken&&preview3D.lastIndex===i){
    if(loaded)preview3D.root.add(group);
-   assetStatus(loaded+" model GLB CC0 berhasil ditambahkan ke adegan"+(failed?" · "+failed+" model dilewati":"")+".");const state=$("renderSceneState");if(state)state.textContent="Aset siap";renderProgress(82,"Aset 3D selesai dimuat",loaded+" model aktif"+(failed?"; "+failed+" model gagal dimuat":"; semua model berhasil")+". Menyusun pencahayaan, karakter, dan kamera.");
+   assetStatus(loaded+" model GLB CC0 berhasil ditambahkan ke adegan"+(failed?" · "+failed+" model dilewati":"")+".");const state=$("renderSceneState");if(state)state.textContent="Aset siap";renderProgress(100,"Preview siap diputar",loaded+" model aktif"+(failed?"; "+failed+" model gagal dimuat":"; semua model berhasil")+". Scene siap ditonton.");
   }
- }catch(e){const state=$("renderCatalogState");if(state)state.textContent="Gagal · preview lokal";assetStatus("Katalog aset 3D tidak dapat diakses. Preview lokal tetap tersedia.");renderProgress(82,"Katalog online tidak tersedia","Melanjutkan dengan aset prosedural lokal; periksa koneksi jika ingin mengunduh model tambahan.");}
+ }catch(e){const state=$("renderCatalogState");if(state)state.textContent="Gagal · preview lokal";assetStatus("Katalog aset 3D tidak dapat diakses. Preview lokal tetap tersedia.");renderProgress(100,"Preview lokal siap","Katalog online tidak tersedia; scene tetap siap dengan aset prosedural lokal. Periksa koneksi untuk model tambahan.");}
 }
 
 
@@ -871,7 +871,7 @@ function makePreviewScene(index){
  preview3D.camera.position.set(8,6.8,11);preview3D.camera.lookAt(0,1,0);
  buildCinematicEnvironment(index,text);
  if(/jagung|corn|kumbang|ulat|hama|ladang jagung/.test(text))buildCornField(root,index);
- const sceneState=$("renderSceneState");if(sceneState)sceneState.textContent="Lingkungan siap";renderProgress(90,"Menyusun karakter dan kamera…","Lingkungan, pencahayaan, karakter, dan efek scene sudah disiapkan.");
+ const sceneState=$("renderSceneState");if(sceneState)sceneState.textContent="Lingkungan siap";renderProgress(28,"Membangun lingkungan scene…","Karakter, pencahayaan, kamera, dan objek lokal sedang disiapkan; aset online dimuat terpisah.");
  $("scene3dCaption").textContent="SCENE "+String(index+1).padStart(2,"0")+" / "+scenes.length+" · "+s.title+" — "+(s.dialogue||"").replace(/^[^:]{1,24}:\s*/,"");
  return true;
 }
@@ -886,7 +886,7 @@ function renderPreview3D(t,index){
  preview3D.actors.forEach(actor=>actor?.userData?.mixer?.update(mixerDelta));
  preview3D.root.children.forEach(o=>{if(o.userData?.kind==="animal"){o.position.y=.04+Math.abs(Math.sin(t*2.4+o.position.x))*0.07;o.rotation.y=Math.sin(t*.9+o.position.z)*.16;}});
  preview3D.renderer.render(preview3D.scene,cam);
- if(renderProgressValue<100)renderProgress(100,"Preview siap diputar","Scene sudah siap. Saat berpindah scene, monitor akan menghitung pemuatan aset berikutnya.");
+ 
 }
 let previewPlayStart=0,previewLastScene=-1;
 $("play").onclick=()=>{
