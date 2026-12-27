@@ -438,6 +438,11 @@ function makePreviewScene(index){
  if(/tenda|kemah|camp|istirahat/.test(text)){addAsset("tent",root,5,2);addAsset("campfire",root,3,3)}
  if(/rahasia|kristal|ajaib|petunjuk|misteri/.test(text)){addAsset("crystal",root,4,1);addAsset("portal",root,-4,-1)}
  if(/batu|rintangan|jalan tertutup/.test(text))addAsset("rock",root,0,-2);
+ // Add a different readable environment around the characters in each scene.
+ const path=new THREE.Mesh(new THREE.PlaneGeometry(3.2,18),mat(water?0x8caa9c:urban?0x4b5158:0x9a8b67));path.rotation.x=-Math.PI/2;path.rotation.z=.18;path.position.set(0,.012,0);root.add(path);
+ for(let n=0;n<6;n++){const side=n%2?1:-1,z=-6+n*2.4;if(!urban&&!water)addAsset(n%3===0?"oak":"pine",root,side*5.6,z);else if(urban&&n%2===0)addAsset("house",root,side*6,z);}
+ if(/menanam|menyiram|memanen|sawah|ladang|kebun/.test(text)){for(let row=0;row<3;row++)for(let col=0;col<5;col++)block(root,-4+col*2,.35,-3+row*1.7,.12,.7,.12,0x398b48);}
+ if(/sungai|air|pantai|laut/.test(text)){const waterPlane=new THREE.Mesh(new THREE.PlaneGeometry(5,16),mat(0x3e9fbd));waterPlane.rotation.x=-Math.PI/2;waterPlane.position.set(5,.025,0);root.add(waterPlane);}
  const a=robloxPerson(root,-1.15,1.1,0x20a5a1),b=robloxPerson(root,1.15,1.5,0xe0a13b);
  preview3D.actors=[a,b];preview3D.lastIndex=index;
  preview3D.camera.position.set(8,6.8,11);preview3D.camera.lookAt(0,1,0);
@@ -449,8 +454,9 @@ function renderPreview3D(t,index){
  if(index!==preview3D.lastIndex)makePreviewScene(index);
  const phase=t*2.3;
  animateSceneInteraction(t,index);
- const cam=preview3D.camera;cam.position.x=8+Math.sin(t*.18)*1.5;cam.position.z=11+Math.cos(t*.15)*1.2;cam.lookAt(0,1,0);
- preview3D.root.children.forEach(o=>{if(o.userData?.kind==="animal"){o.position.y=.04+Math.abs(Math.sin(t*2+o.position.x))*0.05;o.rotation.y=Math.sin(t*.7+o.position.z)*.08;}});preview3D.renderer.render(preview3D.scene,cam);
+ const cam=preview3D.camera;
+ preview3D.root.children.forEach(o=>{if(o.userData?.kind==="animal"){o.position.y=.04+Math.abs(Math.sin(t*2.4+o.position.x))*0.07;o.rotation.y=Math.sin(t*.9+o.position.z)*.16;}});
+ preview3D.renderer.render(preview3D.scene,cam);
 }
 let previewPlayStart=0,previewLastScene=-1;
 $("play").onclick=()=>{
