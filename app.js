@@ -57,7 +57,7 @@ function analyzeTheme(theme){
  ["sports",/olahraga|sepak bola|basket|stadion|balapan/]
  ];
  tests.forEach(([k,re])=>{if(re.test(t))keys.push(k)});
- if($("concept")?.value==="farm"&&!keys.includes("farm"))keys.push("farm");
+ // Scene environment follows the user's theme, not the story-writing concept.
  if($("concept")?.value==="fantasy"&&!keys.includes("fantasy"))keys.push("fantasy");
  return keys;
 }
@@ -824,7 +824,7 @@ function makePreviewScene(index){
  if(keys.includes("city")||urban){addAsset("house",root,-6,-4);addAsset("tower",root,6,-5);addAsset("car",root,5,4)}
  if(keys.includes("beach")||water){addAsset("cloud",root,-5,-5);addAsset("rock",root,6,3)}
  if(keys.includes("forest")||keys.includes("mountain")){addAsset("pine",root,-5,2);addAsset("pine",root,5,-3);addAsset("oak",root,7,5);addAsset("bush",root,-3,5)}
- if($("concept")?.value==="farm"||/ternak|peternak|sapi|kambing|ayam|domba|kuda|ladang|sawah|kebun|pertanian|peternakan|farm/.test(text)){
+ if(/ternak|peternak|sapi|kambing|ayam|domba|kuda|ladang|sawah|kebun|pertanian|peternakan|farm/.test(text)){
   addAsset("barn",root,-7,-5);addAsset("fence",root,6,-4);
   if(/sapi|memerah|memberi pakan|ternak|kandang/.test(text)){addAsset("cow",root,3,1);addAsset("trough",root,5,2);}
   if(/ayam|telur|unggas/.test(text)){addAsset("chicken",root,-3,2);addAsset("duck",root,-4,3);}
