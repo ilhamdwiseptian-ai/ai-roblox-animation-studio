@@ -278,7 +278,7 @@ function animateSceneInteraction(t,index){
  else if(index%3===1){dist=8;height=4.8;}
  const desired=new THREE.Vector3(targetX+Math.sin(orbit)*dist*.62,height,targetZ+Math.cos(orbit)*dist);
  cam.position.lerp(desired,.045);cam.lookAt(targetX,targetY,targetZ);
- preview3D.ambient?.forEach(item=>{if(item.type==="tree")item.object.rotation.z=Math.sin(t*.8+item.phase)*.025;if(item.type==="firelight")item.object.intensity=1.6+Math.sin(t*11)*.55;if(item.type==="particles")item.object.rotation.y=t*.025;if(item.type==="rain")item.object.position.y=-((t*5)%3);if(item.type==="beetle"){item.object.position.x+=Math.sin(t*1.8+item.phase)*.002;item.object.position.y=.96+Math.sin(t*5+item.phase)*.08;item.object.rotation.y=t*.9+item.phase;}});
+ preview3D.ambient?.forEach(item=>{if(item.type==="tree")item.object.rotation.z=Math.sin(t*.8+item.phase)*.025;if(item.type==="firelight")item.object.intensity=1.6+Math.sin(t*11)*.55;if(item.type==="particles")item.object.rotation.y=t*.025;if(item.type==="beetle"){item.object.position.x+=Math.sin(t*1.7+item.phase)*.002;item.object.rotation.y=Math.sin(t*2+item.phase)*.35;}if(item.type==="rain")item.object.position.y=-((t*5)%3);if(item.type==="beetle"){item.object.position.x+=Math.sin(t*1.8+item.phase)*.002;item.object.position.y=.96+Math.sin(t*5+item.phase)*.08;item.object.rotation.y=t*.9+item.phase;}});
 }
 $("play").onclick=()=>{
  if(!scenes.length)return alert("Generate scene dulu.");
@@ -405,6 +405,7 @@ function robloxPerson(parent,x,z,shirt=0x20a5a1,role='hero'){
  block(torso,0,.13,.31,.25,.25,.07,role==="villain"?0xc64b65:0xf6d365);
  for(let q of [-.25,.25])block(torso,q,-.2,.32,.07,.07,.04,0x20243a);
  if(role==="hero")block(g,0,1.1,-.36,.98,1.28,.13,0xb52b3b);
+ if(role==="farmer"){block(torso,0,-.12,.3,.58,.58,.08,0x344c35);block(torso,0,-.42,.34,.64,.09,.06,0xd2b36b);block(head,0,.48,0,.98,.16,.68,0xb58a43);block(head,0,.56,0,.62,.08,.48,0xd7b66c);}
  if(role==="villain"){block(torso,0,.08,-.3,.95,.22,.12,0x29233d);block(head,0,-.31,.28,.3,.09,.08,0x7c2b42);}
  const limbs={head,torso};
  limbs.leftLeg=new THREE.Group();limbs.leftLeg.name="leftLeg";limbs.leftLeg.position.set(-.25,.62,0);g.add(limbs.leftLeg);
@@ -470,7 +471,7 @@ case"tent":{block(g,0,.65,0,2,1.3,1.6,0x3f8d72);let roof=new THREE.Mesh(new THRE
 case"campfire":{for(let i=0;i<4;i++){let m=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,.95,6),mat(0x795038));m.rotation.z=Math.PI/2;m.rotation.y=i*.8;m.position.y=.18;g.add(m)}let flame=new THREE.Mesh(new THREE.ConeGeometry(.32,.9,6),new THREE.MeshBasicMaterial({color:0xff8a24}));flame.position.y=.72;g.add(flame);break;}
 case"backpack":block(g,0,.65,0,.75,1,.42,0xb45d35);break;
 case"sign":block(g,0,1.15,0,1.5,.65,.16,0x98683d);block(g,0,.55,0,.13,1.1,.13,0x68472d);break;
-case"house":block(g,0,.85,0,2.2,1.7,1.8,0xd6a66d);{let roof=new THREE.Mesh(new THREE.ConeGeometry(1.65,1.2,4),mat(0x884b42));roof.rotation.y=Math.PI/4;roof.position.y=2.25;g.add(roof)}block(g,0,.55,.92,.48,1,.08,0x573e31);break;
+case"house":g.scale.setScalar(.68);block(g,0,.85,0,2.2,1.7,1.8,0xd6a66d);{let roof=new THREE.Mesh(new THREE.ConeGeometry(1.65,1.2,4),mat(0x884b42));roof.rotation.y=Math.PI/4;roof.position.y=2.25;g.add(roof)}block(g,0,.55,.92,.48,1,.08,0x573e31);break;
 case"tower":block(g,0,1.3,0,.8,2.6,.8,0x9ba9b7);block(g,0,2.8,0,1.3,.25,1.3,0x536b7b);break;
 case"car":block(g,0,.55,0,2.2,.65,1.15,0x3978cf);block(g,0,1.05,-.05,1.15,.55,.95,0x9ed4e8);for(let xx of [-.7,.7])for(let zz of [-.62,.62]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.13,12),mat(0x20242b));w.rotation.z=Math.PI/2;w.position.set(xx,.25,zz);g.add(w)}break;
 case"npc":robloxPerson(parent,x,z,0xe0a13b);return;
@@ -718,7 +719,7 @@ async function downloadStoryAssets(i){
     obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();if("roughness" in o.material)o.material.roughness=Math.max(.48,o.material.roughness??.7);}}});
     const box=new THREE.Box3().setFromObject(obj),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
     const category=models[k].category||"props";
-    const target=category==="buildings"?3.8:category==="vehicles"?2.6:category==="characters"?2.15:2.8;
+    const target=category==="buildings"?2.45:category==="vehicles"?2.2:category==="characters"?1.9:1.65;
     const scale=target/(Math.max(size.x,size.y,size.z)||1);
     obj.scale.setScalar(scale);
     const p=spots[k],scaledCenter=center.multiplyScalar(scale);
@@ -755,10 +756,10 @@ function buildCinematicEnvironment(index,text){
  preview3D.ambient=ambient;
 }
 function buildCornField(root,index){
- const rows=7,cols=9,field=new THREE.Group();field.name="cornField";
- const soil=new THREE.Mesh(new THREE.PlaneGeometry(13,13),new THREE.MeshStandardMaterial({color:0x765438,roughness:1}));soil.rotation.x=-Math.PI/2;soil.position.set(0,.035,-1);field.add(soil);
+ const rows=9,cols=11,field=new THREE.Group();field.name="cornField";
+ const soil=new THREE.Mesh(new THREE.PlaneGeometry(17,17),new THREE.MeshStandardMaterial({color:0x765438,roughness:1}));soil.rotation.x=-Math.PI/2;soil.position.set(0,.035,-1);field.add(soil);
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-  const x=(c-4)*1.35,z=(r-3)*1.55-1;
+  const x=(c-5)*1.35,z=(r-4)*1.55-1;
   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,1.45,7),new THREE.MeshStandardMaterial({color:0x39813a,roughness:.9}));
   stem.position.set(x,.76,z);stem.castShadow=true;field.add(stem);
   for(let side of [-1,1]){
@@ -780,7 +781,7 @@ function buildCornField(root,index){
    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.22,5),new THREE.MeshStandardMaterial({color:0x171b13}));
    leg.position.set(side*.12,-.08,k*.07);leg.rotation.z=side*.65;bug.add(leg);
   }
-  bug.position.set(-4+(i%4)*2.6,.96,-4+Math.floor(i/4)*4);bug.userData.phase=i*1.7;root.add(bug);bugs.push(bug);
+  bug.position.set(-5+(i%4)*3.1,.96,-5+Math.floor(i/4)*5);bug.userData.phase=i*1.7;root.add(bug);bugs.push(bug);
  }
  preview3D.ambient=(preview3D.ambient||[]).concat(bugs.map(object=>({type:"beetle",object,phase:object.userData.phase})));
 }
@@ -836,8 +837,10 @@ function makePreviewScene(index){
  for(let n=0;n<6;n++){const side=n%2?1:-1,z=-6+n*2.4;if(!urban&&!water)addAsset(n%3===0?"oak":"pine",root,side*5.6,z);else if(urban&&n%2===0)addAsset("house",root,side*6,z);}
  if(/menanam|menyiram|memanen|sawah|ladang|kebun/.test(text)){for(let row=0;row<3;row++)for(let col=0;col<5;col++)block(root,-4+col*2,.35,-3+row*1.7,.12,.7,.12,0x398b48);}
  if(/sungai|air|pantai|laut/.test(text)){const waterPlane=new THREE.Mesh(new THREE.PlaneGeometry(5,16),mat(0x3e9fbd));waterPlane.rotation.x=-Math.PI/2;waterPlane.position.set(5,.025,0);root.add(waterPlane);}
- const isHero=/superhero|super hero|pahlawan|hero|superman|batman|spiderman|spider-man|iron man|avenger|penyelamat|penjahat|villain|robot raksasa/.test(text);
- const a=importedPreviewCharacters[0]||robloxPerson(root,-1.15,1.1,isHero?0x1769d2:0x20a5a1,isHero?"hero":"hero"),b=importedPreviewCharacters[1]||robloxPerson(root,1.15,1.5,isHero?0x4a1f58:0xe0a13b,isHero?"villain":"partner");
+ const isHero=/superhero|super hero|pahlawan super|superman|batman|spiderman|spider-man|iron man|avenger|penyelamat berkostum|penjahat super|villain|robot raksasa/.test(text);
+ const isFarm=$("concept")?.value==="farm"||/petani|peternak|kebun|ladang|jagung|sawah|ternak|kandang/.test(text);
+ const roleA=isHero?"hero":isFarm?"farmer":"partner",roleB=isHero?"villain":isFarm?"farmer":"partner";
+ const a=importedPreviewCharacters[0]||robloxPerson(root,-1.15,1.1,isHero?0x1769d2:isFarm?0x4d8a45:0x20a5a1,roleA),b=importedPreviewCharacters[1]||robloxPerson(root,1.15,1.5,isHero?0x4a1f58:isFarm?0xc18b42:0xe0a13b,roleB);
  importedPreviewCharacters.forEach(model=>{if(model&&model.parent!==root)root.add(model);});
  preview3D.actors=[a,b];preview3D.lastIndex=index;
  downloadStoryAssets(index);
