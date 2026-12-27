@@ -157,3 +157,62 @@ button:focus-visible{outline:2px solid #b7aaff;outline-offset:3px}
  #threeStage,#scene3dPreview{min-height:300px}
 }
 @media(min-width:681px) and (max-width:900px){main{padding-left:15px;padding-right:15px}.hero{padding:25px}.panel{padding:21px}}
+
+
+/* V5.2 — stronger flagship creator interface */
+body{background:radial-gradient(ellipse 70% 420px at 50% -100px,#433b8a55,transparent 70%),linear-gradient(180deg,#080c18,#0a1020 55%,#080d17)}
+header{height:68px;background:#090f1deF;border-bottom:1px solid #8b7cff24}
+.brand{font-size:12px;letter-spacing:.14em}
+.brand-mark{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#b09cff,#6552e5);box-shadow:0 0 24px #8b7cff45}
+main{max-width:1120px}
+.hero{min-height:220px;padding:34px 36px;border-radius:26px;border-color:#9c8aff45;background:linear-gradient(115deg,#1b2a4b 0%,#171b36 56%,#2a1e50 100%);box-shadow:0 24px 70px #0005,inset 0 1px #ffffff14}
+.hero h1{font-size:clamp(30px,4.5vw,44px);line-height:1.04;max-width:650px}
+.hero p{font-size:14px;color:#c0c8dc}
+.hero-meta{display:grid;gap:16px;padding:14px 16px;border:1px solid #ffffff18;border-radius:16px;background:#0b10234d;backdrop-filter:blur(12px)}
+.overview{gap:14px;margin:0 0 20px}
+.overview-card{position:relative;min-height:102px;padding:17px 18px;border-radius:17px;background:linear-gradient(145deg,#18243a,#111b2b);border-color:#ffffff17;box-shadow:0 12px 28px #0003}
+.overview-card:before{content:"";position:absolute;left:0;top:17px;bottom:17px;width:3px;border-radius:0 5px 5px 0;background:linear-gradient(#aa9bff,#6252d9)}
+.overview-label{color:#aaa0ef;font-size:9px}
+.overview-card b{font-size:17px}
+.tabs{top:72px;padding:8px;gap:8px;border-radius:18px;background:#0b1220ed;border-color:#ffffff1a;box-shadow:0 12px 35px #0006}
+.tab{padding:12px 16px;border-radius:12px;font-size:12px}
+.tab.active{background:linear-gradient(135deg,#a18fff,#6554dc);box-shadow:0 8px 22px #7462e755}
+.panel{padding:28px;border-radius:23px;background:linear-gradient(145deg,#141f32,#0f1929);border-color:#ffffff18;box-shadow:0 18px 50px #0004}
+.panel-heading{padding-bottom:15px;border-bottom:1px solid #ffffff10}
+.panel-heading h2,.panel>h2,.section-head h2{font-size:24px}
+.step-tag{padding:7px 12px;border-radius:10px;background:#211e43;color:#c9c1ff;border-color:#6f60c94d}
+label{font-size:12px;letter-spacing:.01em}
+input,textarea,select{background:#0a1220;border:1px solid #354762;border-radius:13px;padding:13px 15px;min-height:48px}
+textarea{min-height:110px}
+.primary,.secondary{min-height:44px;border-radius:13px;padding:12px 17px;font-size:12px}
+.primary{background:linear-gradient(135deg,#a28fff 0%,#705ee9 55%,#5948c9 100%);box-shadow:0 8px 24px #7664e64d}
+.primary:hover{filter:brightness(1.1)}
+.secondary{background:linear-gradient(145deg,#20314b,#17253a);border-color:#405472}
+#generate.primary.full{min-height:54px;font-size:14px;letter-spacing:.01em}
+#generateSmart{display:none}
+.reference-panel{margin-top:20px;padding:16px;border:1px solid #ffffff12;border-radius:16px;background:#0b1423}
+.note{border-radius:14px;background:linear-gradient(120deg,#192840,#141e31);border-color:#ffffff12}
+.scene-card{padding:16px;border-radius:16px;background:linear-gradient(145deg,#101c2e,#0b1524);border-color:#ffffff16}
+.scene-card strong{font-size:14px}
+.scene-card p{font-size:12px}
+.char-card,.asset-category{border-radius:15px;border-color:#ffffff17;background:#0c1727}
+#threeStage,#scene3dPreview{border-radius:20px;border:1px solid #ffffff20;box-shadow:0 15px 35px #0004}
+#scene3dPreview{min-height:390px}
+.director-timeline{padding:18px;border-radius:18px;background:#0b1423;border:1px solid #ffffff14}
+.rig-panel{border-radius:16px;border:1px solid #ffffff16}
+.preview-toolbar{padding:14px;border-radius:16px;background:#0b1423;border:1px solid #ffffff14}
+footer{padding:22px 0;color:#7182a0}
+@media(max-width:680px){
+ header{height:60px}.brand{font-size:10px;letter-spacing:.1em}
+ main{padding:13px 11px 36px}
+ .hero{padding:25px 19px;min-height:0;border-radius:20px}
+ .hero h1{font-size:30px;max-width:330px}
+ .hero-meta{display:flex;gap:10px;padding:10px 12px;margin-top:17px}
+ .overview{gap:7px}.overview-card{min-height:90px;padding:13px 9px 11px 12px;border-radius:13px}
+ .overview-card b{font-size:12px}.overview-card small{font-size:9px}
+ .tabs{top:62px;gap:4px;padding:5px;border-radius:14px}
+ .tab{padding:11px 12px;font-size:11px}
+ .panel{padding:18px 13px;border-radius:18px}
+ .panel-heading h2,.panel>h2,.section-head h2{font-size:20px}
+ #scene3dPreview{min-height:340px}
+}
