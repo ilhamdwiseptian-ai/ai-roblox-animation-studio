@@ -259,9 +259,9 @@ function speakSceneAt(index){
  speechSynthesis.speak(utter);
 }
 function animateSceneInteraction(t,index){
- const s=scenes[index]||{},text=(s.title+" "+s.action+" "+(s.assets||"")).toLowerCase(),actors=preview3D.actors;if(!actors.length)return;
+ const s=scenes[index]||{},text=(s.title+" "+s.action+" "+(s.assets||"")+" "+(s.dialogue||"")).toLowerCase(),actors=preview3D.actors;if(!actors.length)return;
  const len=Math.max(1,Number(s.seconds)||duration/Math.max(1,scenes.length)),phase=Math.max(0,Math.min(1,(t-sceneStartAt(index))/len));
- const run=/lari|berlari|mengejar|melarikan/.test(text),walk=/berjalan|perjalanan|menuju|menyeberang|mendekat/.test(text),jump=/melompat|loncat|terbang/.test(text),fight=/bertarung|menyerang|memukul|duel|menghindar/.test(text),work=/menanam|menyiram|memanen|memeriksa|pengecekan|mengecek|mengambil|memberi pakan|memperbaiki/.test(text),talk=/berbicara|berdialog|menjelaskan|menyapa|bertemu/.test(text),rescue=/menolong|menyelamatkan|mengangkat|evakuasi/.test(text);
+ const run=/lari|berlari|mengejar|melarikan/.test(text),walk=/berjalan|perjalanan|menuju|menyeberang|mendekat/.test(text),jump=/melompat|loncat|terbang/.test(text),fight=/bertarung|menyerang|memukul|duel|menghindar/.test(text),plant=/memilih benih|pilih benih|menanam|menabur|menyemai|bibit|benih|menanamkan/.test(text),water=/menyiram|menyirami|mengairi/.test(text),harvest=/memanen|panen|memetik|mengumpulkan hasil/.test(text),work=plant||water||harvest||/memeriksa|pengecekan|mengecek|mengambil|memberi pakan|memperbaiki|membersihkan|memupuk|menggali/.test(text),talk=/berbicara|berdialog|menjelaskan|menyapa|bertemu/.test(text),rescue=/menolong|menyelamatkan|mengangkat|evakuasi/.test(text);
  actors.forEach((actor,i)=>{
   const side=i===0?-1:1,base=i===0?-1.7:1.7,cycle=t*(run?10:walk?6:2.2)+i*Math.PI;
   const stride=Math.sin(cycle),bob=Math.abs(Math.sin(cycle*1.0))*(run?.12:walk?.055:.025);
@@ -273,15 +273,16 @@ function animateSceneInteraction(t,index){
   actor.position.set(x,y+bob,z);actor.rotation.y=(i===0?-.12:.12)+(talk?Math.sin(t*1.8+i)*.14:Math.sin(t*1.2+i)*.06);
   const L=actor.userData.limbs;if(L&&!actor.userData.mixer){
    const leg=run?stride*1.05:walk?stride*.65:0;L.leftLeg.rotation.x=leg;L.rightLeg.rotation.x=-leg;
-   L.leftArm.rotation.x=run?-stride*.9:walk?-stride*.45:talk?-.75+Math.sin(t*3+i)*.16:work?-.95+Math.sin(t*4)*.22:Math.sin(t*1.4+i)*.035;
-   L.rightArm.rotation.x=run?stride*.9:walk?stride*.45:talk?-.45+Math.sin(t*2.5+i)*.22:work?-1.2+Math.sin(t*4+1)*.28:Math.sin(t*1.3+i)*.04;
+   L.leftArm.rotation.x=run?-stride*.9:walk?-stride*.45:talk?-.75+Math.sin(t*3+i)*.16:plant?-.9+Math.sin(t*3.2+i)*.16:water?-.65+Math.sin(t*4+i)*.28:harvest?-.95+Math.sin(t*3.6+i)*.22:work?-.85+Math.sin(t*4)*.22:Math.sin(t*1.4+i)*.035;
+   L.rightArm.rotation.x=run?stride*.9:walk?stride*.45:talk?-.45+Math.sin(t*2.5+i)*.22:plant?-1.25+Math.sin(t*3.2+i+1)*.18:water?-1.4+Math.sin(t*4+i+1)*.3:harvest?-1.5+Math.sin(t*3.6+i+1)*.24:work?-1.2+Math.sin(t*4+1)*.28:Math.sin(t*1.3+i)*.04;
    L.leftArm.rotation.z=fight?-.25:0;L.rightArm.rotation.z=fight?-.45:0;
    if(fight){L.rightArm.rotation.x=-1.8*Math.max(0,Math.sin(t*7));L.leftArm.rotation.x=-.8;}
    if(jump){L.leftArm.rotation.x=-2.2;L.rightArm.rotation.x=-2.2;}
    if(rescue){L.leftArm.rotation.x=-1.1;L.rightArm.rotation.x=-1.35;}
    if(/menunjuk|menemukan|menunjukkan/.test(text))L.rightArm.rotation.x=-1.55+Math.sin(t*2)*.12;
    if(/merayakan|bersorak|berhasil/.test(text)){L.leftArm.rotation.x=-2.5;L.rightArm.rotation.x=-2.5;}
-   if(L.torso)L.torso.rotation.x=run?-.12:work?.08:Math.sin(t*1.4+i)*.025;
+   if(L.torso)L.torso.rotation.x=run?-.12:(plant||water||harvest)?(.18+Math.sin(t*3+i)*.05):work?.08:Math.sin(t*1.4+i)*.025;
+   if((plant||water||harvest)&&L.head)L.head.rotation.x=.16+Math.sin(t*2.5+i)*.08;
    if(L.head)L.head.rotation.y=Math.sin(t*1.1+i)*.12;
   }
  });
@@ -944,7 +945,7 @@ function buildCornField(root,index){
 function makePreviewScene(index){
  if(!setupPreview3D())return false;
  renderProgressReset(index);
- const s=scenes[index]||{},root=preview3D.root,text=(s.title+" "+s.action+" "+(s.assets||"")+" "+$("theme").value).toLowerCase();
+ const s=scenes[index]||{},root=preview3D.root,text=(s.title+" "+s.action+" "+(s.assets||"")+" "+(s.dialogue||"")+" "+$("theme").value).toLowerCase();
  clearPreviewWorld();
  const night=/malam|gelap|kabut|misteri|rahasia|bahaya/.test(text)||/tanda bahaya|tanda-tanda/.test(text);
  const water=/pantai|laut|sungai|air terjun/.test(text);
