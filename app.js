@@ -705,7 +705,7 @@ function renderProgressReset(sceneIndex){
  const count=$("renderModelCount");if(count)count.textContent="0 / 0";
 }
 function assetStatus(t){const e=$("assetDownloadStatus");if(e)e.textContent=t;if(/katalog aset/i.test(t))renderProgress(12,"Menghubungkan katalog aset…",t);}
-function adaptiveAssetLimit(){const m=navigator.deviceMemory||4,c=navigator.hardwareConcurrency||4;return m<=3||c<=4?4:6;}
+function adaptiveAssetLimit(){const m=navigator.deviceMemory||4,c=navigator.hardwareConcurrency||4;return m<=3||c<=4?6:10;}
 function openAssetDB(){return new Promise(ok=>{if(!window.indexedDB)return ok(null);if(storyDB)return ok(storyDB);const r=indexedDB.open("roblox-story-assets",1);r.onupgradeneeded=()=>r.result.createObjectStore("models");r.onsuccess=()=>{storyDB=r.result;ok(storyDB)};r.onerror=()=>ok(null);});}
 async function assetBytes(name,url){const db=await openAssetDB();if(db){const old=await new Promise(ok=>{try{const r=db.transaction("models").objectStore("models").get(name);r.onsuccess=()=>ok(r.result||null);r.onerror=()=>ok(null)}catch(e){ok(null)}});if(old)return old;}const r=await fetch(url);if(!r.ok)throw Error("Download failed");const b=await r.arrayBuffer();if(db)try{db.transaction("models","readwrite").objectStore("models").put(b,name)}catch(e){}return b;}
 async function storyCatalog(){if(storyManifest){const e=$("renderCatalogState");if(e)e.textContent="Cache siap";return storyManifest;}assetStatus("Menghubungkan katalog aset 3D gratis…");const r=await fetch(STORY_ASSET_INDEX);if(!r.ok)throw Error("Katalog tidak tersedia");storyManifest=await r.json();const e=$("renderCatalogState");if(e)e.textContent="Siap";renderProgress(20,"Katalog aset siap","Katalog berhasil dibaca; memilih aset sesuai tema scene.");return storyManifest;}
