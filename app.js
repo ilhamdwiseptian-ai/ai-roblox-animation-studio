@@ -231,30 +231,47 @@ function speakSceneAt(index){
 function animateSceneInteraction(t,index){
  const s=scenes[index]||{},text=(s.title+" "+s.action).toLowerCase(),actors=preview3D.actors;
  if(!actors.length)return;
- const sceneLength=Math.max(1,Number(s.seconds)||duration/Math.max(1,scenes.length));const phase=Math.max(0,Math.min(1,(t-sceneStartAt(index))/sceneLength));
- const walk=Math.sin(t*5)*.13,approach=Math.sin(phase*Math.PI);
+ const sceneLength=Math.max(1,Number(s.seconds)||duration/Math.max(1,scenes.length));
+ const phase=Math.max(0,Math.min(1,(t-sceneStartAt(index))/sceneLength));
+ const beat=(phase*4)%1,walk=Math.sin(t*8),fight=/bertarung|pertarungan|menyerang|serangan|pukul|tinju|duel|melawan|menghindar|mengelak/.test(text);
+ const run=/berlari|mengejar|melarikan|lari|kejar/.test(text);
+ const jump=/melompat|loncat|terbang|udara|atap/.test(text);
+ const dodge=/menghindar|mengelak|menghindari|terpental|jatuh|berguling/.test(text);
+ const punch=/menyerang|serangan|pukul|tinju|menghancurkan|membalas|duel/.test(text);
+ const rescue=/menyelamatkan|menolong|evakuasi|membantu warga|mengangkat/.test(text);
  actors.forEach((actor,i)=>{
-  const direction=i===0?1:-1,base=i===0?-2.1:2.1;
-  let x=base+direction*approach*.85;
-  if(/berjalan|perjalanan|lari|mengejar|melarikan|menuju|pergi|berangkat|menyeberang/.test(text))x=base+direction*(phase-.5)*3.2;
-  if(/bertemu|berdialog|berbicara|menyerahkan|memberi|membantu|kerja sama|bersama|menolong/.test(text))x=(i===0?-.55:.55)+walk;
-  if(/menanam|menyiram|memeriksa|mengambil|memanen|memberi pakan|memungut|membuka|menemukan/.test(text))x=(i===0?-.9:.9)+walk;
-  if(/berlari|mengejar|melarikan|pertarungan|menyerang/.test(text))x+=Math.sin(t*10+i)*.35;
-  actor.position.x=x;actor.position.z=(i===0?1.1:-1.1)+Math.sin(t*2+i)*.22;if(/memeriksa|menemukan|mengambil|membuka|menunjuk/.test(text)){actor.position.z+=Math.sin(phase*Math.PI)*.65;actor.rotation.y=i===0?.55:-.55;}
-  const jumping=/melompat|loncat/.test(text),walking=/berjalan|perjalanan|lari|mengejar|menuju|pergi|berangkat|menyeberang|menanam|menyiram|memanen/.test(text);
-  actor.position.y=jumping?Math.abs(Math.sin(t*5+i))*.55:Math.abs(Math.sin(t*5+i))*(walking?.045:.025);
-  actor.rotation.y=(i===0?-.18:.18)+Math.sin(t*2+i)*.2;
-  actor.rotation.z=/berbicara|menjelaskan|menunjuk|memperkenalkan|mengajak/.test(text)?Math.sin(t*4+i)*.1:Math.sin(t*3+i)*.035;
-  const limbs=actor.userData.limbs;if(limbs&&!actor.userData.mixer){
-   const swing=walking?Math.sin(t*7+i*Math.PI)*.72:Math.sin(t*2.8+i)*.10;
-   limbs.leftLeg.rotation.x=swing;limbs.rightLeg.rotation.x=-swing;
-   limbs.leftArm.rotation.x=-swing*.85;limbs.rightArm.rotation.x=swing*.85;
-   if(/menanam|menyiram|memeriksa|mengambil|memanen|memberi pakan|memungut/.test(text)){limbs.rightArm.rotation.x=-1.05+Math.sin(t*4)*.18;limbs.leftArm.rotation.x=-.25;}
-   if(/berbicara|menjelaskan|menunjuk|memperkenalkan|mengajak/.test(text)){limbs.rightArm.rotation.x=-.85+Math.sin(t*4)*.22;}
-   if(/melambaikan|menyapa|melambai/.test(text)){limbs.rightArm.rotation.x=-2.0+Math.sin(t*8)*.45;}
-   if(/mengangkat|merayakan|senang|berhasil/.test(text)){limbs.leftArm.rotation.x=-2.5;limbs.rightArm.rotation.x=-2.5;}
+  const side=i===0?-1:1,base=i===0?-2.25:2.25,limbs=actor.userData.limbs;
+  let x=base,z=i===0?1.15:-1.15,y=0,turn=i===0?-.15:.15;
+  if(run){x=base+side*(phase-.5)*4.8;z+=Math.sin(t*9+i)*.35;}
+  else if(/berjalan|perjalanan|menuju|pergi|berangkat/.test(text)){x=base+side*(phase-.5)*2.6;z+=walk*.12;}
+  if(fight){x=base+side*(.35+Math.sin(t*5+i)*.28);z+=Math.sin(t*9+i)*.25;turn=side*.35;}
+  if(dodge&&i===1){x+=Math.sin(t*8)*.75;z+=Math.cos(t*8)*.55;turn+=Math.sin(t*8)*.55;}
+  if(rescue&&i===0){x=-.8+phase*.8;z=.1+Math.sin(phase*Math.PI)*.35;}
+  if(jump)y=Math.max(0,Math.sin(phase*Math.PI*2)*1.45);
+  if(fight&&i===0&&punch)y+=Math.max(0,Math.sin(t*8))*0.12;
+  actor.position.set(x,y+Math.abs(walk)*((run||!fight)?.035:.012),z);
+  actor.rotation.y=turn+(fight?Math.sin(t*4+i)*.12:Math.sin(t*2+i)*.08);
+  actor.rotation.z=dodge&&i===1?Math.sin(t*8)*.22:0;
+  if(limbs&&!actor.userData.mixer){
+   let leg=run?Math.sin(t*11+i*Math.PI)*1.05:Math.sin(t*7+i*Math.PI)*.42;
+   limbs.leftLeg.rotation.x=leg;limbs.rightLeg.rotation.x=-leg;
+   limbs.leftArm.rotation.x=-leg*.75;limbs.rightArm.rotation.x=leg*.75;
+   limbs.leftArm.rotation.z=0;limbs.rightArm.rotation.z=0;
+   if(fight){const hit=Math.max(0,Math.sin(t*7+i*Math.PI));limbs.rightArm.rotation.x=-1.65*hit;limbs.rightArm.rotation.z=-.25*hit;limbs.leftArm.rotation.x=-.55;}
+   if(dodge&&i===1){limbs.leftArm.rotation.x=-1.25;limbs.rightArm.rotation.x=-1.1;}
+   if(rescue&&i===0){limbs.rightArm.rotation.x=-1.25;limbs.leftArm.rotation.x=-.9;}
+   if(/menunjuk|menjelaskan|menyusun strategi|mengajak/.test(text)){limbs.rightArm.rotation.x=-1.2+Math.sin(t*3)*.12;}
+   if(/merayakan|bersorak|berhasil|bangkit/.test(text)){limbs.leftArm.rotation.x=-2.5;limbs.rightArm.rotation.x=-2.5;}
+   if(/terpental|jatuh|berguling/.test(text)){actor.rotation.z=Math.sin(t*7)*.28;}
   }
  });
+ const cam=preview3D.camera;
+ if(fight||run){cam.position.set(8+Math.sin(t*1.8)*2,5.2+Math.sin(t*3)*.35,8+Math.cos(t*1.3)*2);cam.lookAt(0,1.1,0);}
+ else if(jump){cam.position.set(7,6.2,8);cam.lookAt(0,1.8,0);}
+ else if(/berdialog|berbicara|bertemu|menjelaskan/.test(text)){cam.position.set(5.2,4.1,7.2);cam.lookAt(0,1.35,0);}
+ else if(index%4===1){cam.position.set(10,5.5,5);cam.lookAt(0,1,0);}
+ else if(index%4===2){cam.position.set(6.5,4.5,9);cam.lookAt(0,1,0);}
+}
  // Bring the camera closer for conversations and follow action for travel.
  const cam=preview3D.camera;
  if(/berdialog|berbicara|bertemu|menjelaskan/.test(text)){cam.position.set(5.2,4.1,7.2);cam.lookAt(0,1.35,0);}
@@ -577,7 +594,21 @@ function openAssetDB(){return new Promise(ok=>{if(!window.indexedDB)return ok(nu
 async function assetBytes(name,url){const db=await openAssetDB();if(db){const old=await new Promise(ok=>{try{const r=db.transaction("models").objectStore("models").get(name);r.onsuccess=()=>ok(r.result||null);r.onerror=()=>ok(null)}catch(e){ok(null)}});if(old)return old;}const r=await fetch(url);if(!r.ok)throw Error("Download failed");const b=await r.arrayBuffer();if(db)try{db.transaction("models","readwrite").objectStore("models").put(b,name)}catch(e){}return b;}
 async function storyCatalog(){if(storyManifest)return storyManifest;assetStatus("Menghubungkan katalog aset 3D gratis…");const r=await fetch(STORY_ASSET_INDEX);if(!r.ok)throw Error("Katalog tidak tersedia");storyManifest=await r.json();return storyManifest;}
 function assetWords(q){const t=q.toLowerCase(),w=[];const add=(...a)=>w.push(...a);if(/superhero|super hero|pahlawan|hero|superman|batman|spiderman|spider-man|iron man|avenger|penyelamat|penjahat|villain/.test(t))add("character","hero","superhero","villain","robot","armor","cape","mask","city","building","vehicle");if(/gunung|hutan|lawu|mendaki|alam|pohon/.test(t))add("tree","pine","rock","forest","mountain","camp","tent");if(/desa|rumah|kampung|pondok|pos/.test(t))add("house","cabin","hut","building","fence","sign");if(/kota|jalan|mobil|kendaraan/.test(t))add("car","vehicle","road","street","traffic");if(/sapi|kambing|ayam|domba|hewan|ternak|kandang/.test(t))add("animal","cow","sheep","chicken","goat","barn","farm");if(/peta|kompas|tas|ransel|bekal/.test(t))add("backpack","map","compass","bag","crate");if(/kastil|sihir|fantasi|naga|monster|ksatria/.test(t))add("castle","knight","monster","magic","fantasy");if(/pantai|laut|kapal|sungai|air/.test(t))add("boat","ship","palm","fish","beach");if(/sekolah|kelas|guru|murid/.test(t))add("school","desk","chair","book");if(/pasar|jualan|toko|produk/.test(t))add("shop","market","stall","table","box");if(/malam|hantu|seram|misteri|gelap/.test(t))add("grave","lantern","lamp","candle","ruin");return [...new Set(w.length?w:["tree","rock","house","crate","lamp","bench"])];}
-function selectStoryModels(rows,q){const words=assetWords(q),t=String(q).toLowerCase(),hero=/superhero|super hero|pahlawan|hero|superman|batman|spiderman|spider-man|iron man|avenger|penyelamat|penjahat|villain/.test(t),farm=/sapi|kambing|ayam|domba|ternak/.test(t),nature=/gunung|hutan|lawu|alam|pohon/.test(t),urban=/kota|jalan|mobil|gedung/.test(t);const cats=hero?["characters","buildings","vehicles","props","sci-fi"]:farm?["nature","props","buildings","characters"]:nature?["nature","buildings","props","characters"]:urban?["vehicles","buildings","props","characters"]:["characters","buildings","nature","props","vehicles","sci-fi"];return rows.filter(m=>m.license==="CC0"&&m.src?.endsWith(".glb")&&cats.includes(m.category)&&!/(weapon|rifle|pistol|gun-)/i.test(m.name)).map(m=>({m,score:words.reduce((n,w)=>n+((m.name+" "+m.pack+" "+m.category).toLowerCase().includes(w)?4:0),0)+(hero&&m.category==="characters"?5:0)})).sort((a,b)=>b.score-a.score).slice(0,12).map(x=>x.m);}
+function selectStoryModels(rows,q){
+ const words=assetWords(q),t=String(q).toLowerCase();
+ const hero=/superhero|super hero|pahlawan|hero|superman|batman|spiderman|spider-man|iron man|avenger|penyelamat|penjahat|villain|robot raksasa/.test(t);
+ const farm=/sapi|kambing|ayam|domba|ternak|peternak|kandang|panen/.test(t);
+ const nature=/gunung|hutan|lawu|alam|pohon|pantai|laut|sungai/.test(t);
+ const urban=/kota|jalan|mobil|gedung|sekolah|rumah sakit/.test(t);
+ const cats=hero?["characters","sci-fi","vehicles","buildings","props"]:farm?["characters","nature","props","buildings"]:nature?["nature","characters","buildings","props"]:urban?["buildings","vehicles","characters","props","sci-fi"]:["characters","buildings","nature","props","vehicles","sci-fi"];
+ const clean=rows.filter(m=>m.license==="CC0"&&m.src?.endsWith(".glb")&&cats.includes(m.category)&&!/(weapon|rifle|pistol|gun-)/i.test(m.name));
+ const ranked=clean.map(m=>{const hay=(m.name+" "+m.pack+" "+m.category).toLowerCase();let score=words.reduce((n,w)=>n+(hay.includes(w)?5:0),0);if(hero){if(m.category==="characters")score+=12;if(m.category==="sci-fi")score+=7;if(/robot|mech|armor|armour|hero|villain|character|cyborg|drone/.test(hay))score+=9;}if(farm&&m.category==="nature")score+=8;if(nature&&m.category==="nature")score+=8;if(urban&&["buildings","vehicles"].includes(m.category))score+=7;return {m,score};});
+ ranked.sort((a,b)=>b.score-a.score);
+ const chosen=[],used=new Set();
+ // Keep a varied set instead of repeating nearly identical packs.
+ for(const item of ranked){const pack=item.m.pack||item.m.category;if(used.has(pack)&&chosen.length<5)continue;used.add(pack);chosen.push(item.m);if(chosen.length===10)break;}
+ return chosen.length?chosen:ranked.slice(0,10).map(x=>x.m);
+}
 async function loadStoryGLB(m){if(storyModels.has(m.name))return storyModels.get(m.name);const bytes=await assetBytes(m.name,STORY_ASSET_BASE+m.src);const gltf=await new Promise((ok,no)=>new THREE.GLTFLoader().parse(bytes,"",ok,no));storyModels.set(m.name,gltf.scene);return gltf.scene;}
 async function downloadStoryAssets(i){const token=++storyLoadToken,s=scenes[i]||{};try{const rows=await storyCatalog();if(token!==storyLoadToken)return;const models=selectStoryModels(rows,(s.title||"")+" "+(s.action||"")+" "+$("theme").value);const group=new THREE.Group();group.name="downloadedCC0Assets";const spots=[[-8,-5],[8,-5],[-7,5],[7,5],[-4,-8],[4,-8],[0,8],[-9,0]];let n=0;assetStatus("AI memilih "+models.length+" model 3D yang sesuai cerita…");for(let k=0;k<models.length;k++){try{const src=await loadStoryGLB(models[k]);if(token!==storyLoadToken||preview3D.lastIndex!==i)return;const obj=src.clone(true);obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});const box=new THREE.Box3().setFromObject(obj),sz=box.getSize(new THREE.Vector3()),scale=3.2/(Math.max(sz.x,sz.y,sz.z)||1);obj.scale.setScalar(scale);const fitted=new THREE.Box3().setFromObject(obj),p=spots[k];obj.position.y-=fitted.min.y;obj.position.x+=p[0];obj.position.z+=p[1];obj.rotation.y=(k%4)*Math.PI/2;group.add(obj);n++;assetStatus("Mengunduh aset cerita "+n+"/"+models.length+" · "+models[k].name);}catch(e){}}if(token===storyLoadToken&&preview3D.lastIndex===i){preview3D.root.add(group);assetStatus("Dunia ditambah "+n+" model 3D CC0. Aset tersimpan di HP untuk digunakan lagi.");}}catch(e){assetStatus("Katalog aset tidak terjangkau. Preview dasar tetap berjalan.");}}
 
