@@ -113,7 +113,16 @@ function selectTimelineScene(index,preview){if(!scenes.length)return;timelineSel
 $("timelineSeek")?.addEventListener("input",e=>{if(!scenes.length)return;const t=Number(e.target.value),idx=sceneIndexAt(t);timelineSelectedScene=idx;$("timelineClock").textContent=clockText(t);updateDialogueMonitor(idx);$("timelineTrack")?.querySelectorAll(".timeline-segment").forEach((el,i)=>el.classList.toggle("active",i===idx));stop();speechRun++;if("speechSynthesis"in window)speechSynthesis.cancel();goTab("render");setupPreview3D();makePreviewScene(idx);renderPreview3D(t,idx);$("timelineHint").textContent="Posisi "+clockText(t)+" · Scene "+(idx+1);});
 $("timelinePrev")?.addEventListener("click",()=>selectTimelineScene(timelineSelectedScene-1,true));
 $("timelineNext")?.addEventListener("click",()=>selectTimelineScene(timelineSelectedScene+1,true));
-$("timelinePlay")?.addEventListener("click",()=>selectTimelineScene(timelineSelectedScene,true));
+$("timelinePlay")?.addEventListener("click",()=>{
+ if(!scenes.length)return;
+ stop();speechRun++;if("speechSynthesis"in window)speechSynthesis.cancel();
+ goTab("render");setupPreview3D();const idx=timelineSelectedScene,start=sceneStartAt(idx),length=Math.max(1,Number(scenes[idx].seconds)||duration/scenes.length);
+ makePreviewScene(idx);speakSceneAt(idx);playSfx(scenes[idx].sfx);previewMixerLast=0;
+ const began=performance.now();
+ const frame=now=>{const local=Math.min(length,(now-began)/1000),absolute=start+local;renderPreview3D(absolute,idx);updateTimelinePlayback(absolute,idx);if(local<length)raf=requestAnimationFrame(frame);else{raf=null;stopSfx();}};
+ raf=requestAnimationFrame(frame);
+ $("timelineHint").textContent="Memutar scene "+(idx+1)+" bersama dialog.";
+});
 function updateTimelinePlayback(t,index){timelineSelectedScene=index;$("timelineSeek").value=t;$("timelineClock").textContent=clockText(t);updateDialogueMonitor(index);$("timelineTrack")?.querySelectorAll(".timeline-segment").forEach((el,i)=>el.classList.toggle("active",i===index));}
 function renderScenes(){$("sceneList").innerHTML=scenes.length?scenes.map((s,i)=>'<div class="scene-card '+(i===timelineSelectedScene?"selected-scene":"")+'"><strong>Scene '+s.n+' · '+s.title+' · '+s.seconds+' detik</strong><p class="scene-visual">'+s.action+'</p><p class="scene-dialogue"><b>Dialog:</b> '+s.dialogue+'</p><button class="secondary" data-preview-scene=""+i+"">▶ Preview</button><button class="secondary" data-edit=""+i+"">Edit scene</button><button class="secondary" data-copy=""+i+"">Salin prompt</button></div>').join(""):'<div class="empty">Buat cerita terlebih dahulu.</div>';document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editScene(+b.dataset.edit));document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(scenes[+b.dataset.copy].prompt));document.querySelectorAll("[data-preview-scene]").forEach(b=>b.onclick=()=>selectTimelineScene(+b.dataset.previewScene,true));renderDirectorTimeline();}
 function editScene(i){editing=i;let s=scenes[i];$("editTitle").textContent="Edit Scene "+s.n;$("editName").value=s.title;$("editAction").value=s.action;$("editDialogue").value=s.dialogue;$("editPrompt").value=s.prompt;$("editor").classList.remove("hidden");}
@@ -520,10 +529,29 @@ function makePreviewScene(index){
  if(keys.includes("city")||urban){addAsset("house",root,-6,-4);addAsset("tower",root,6,-5);addAsset("car",root,5,4)}
  if(keys.includes("beach")||water){addAsset("cloud",root,-5,-5);addAsset("rock",root,6,3)}
  if(keys.includes("forest")||keys.includes("mountain")){addAsset("pine",root,-5,2);addAsset("pine",root,5,-3);addAsset("oak",root,7,5);addAsset("bush",root,-3,5)}
- if($("concept")?.value==="farm"||/ternak|peternak|sapi|kambing|ayam|domba|kuda|ladang|sawah|kebun|pertanian|peternakan|farm/.test(text)){["barn","fence","hay","trough","crop","tractor","cow","sheep","chicken","goat","duck"].forEach((id,i)=>addAsset(id,root,-7+(i%4)*4,-4+Math.floor(i/4)*4));}
+ if($("concept")?.value==="farm"||/ternak|peternak|sapi|kambing|ayam|domba|kuda|ladang|sawah|kebun|pertanian|peternakan|farm/.test(text)){
+  addAsset("barn",root,-7,-5);addAsset("fence",root,6,-4);
+  if(/sapi|memerah|memberi pakan|ternak|kandang/.test(text)){addAsset("cow",root,3,1);addAsset("trough",root,5,2);}
+  if(/ayam|telur|unggas/.test(text)){addAsset("chicken",root,-3,2);addAsset("duck",root,-4,3);}
+  if(/kambing|domba/.test(text)){addAsset("goat",root,3,2);addAsset("sheep",root,5,3);}
+  if(/menanam|menyiram|memanen|sawah|ladang|kebun/.test(text)){addAsset("crop",root,-4,-1);addAsset("tractor",root,5,-2);}
+  if(/panen|jerami|pakan/.test(text))addAsset("hay",root,-5,3);
+ }
  if(/tenda|kemah|camp|istirahat/.test(text)){addAsset("tent",root,5,2);addAsset("campfire",root,3,3)}
  if(/rahasia|kristal|ajaib|petunjuk|misteri/.test(text)){addAsset("crystal",root,4,1);addAsset("portal",root,-4,-1)}
  if(/batu|rintangan|jalan tertutup/.test(text))addAsset("rock",root,0,-2);
+ // Give every scene a distinct set of story props instead of repeating one static stage.
+ if(/peta|kompas|tas|ransel|bekal/.test(text))addAsset("backpack",root,-3,2);
+ if(/pos|petunjuk|papan|arah|jalur/.test(text))addAsset("sign",root,4,-2);
+ if(/cahaya|kristal|menemukan|harta|ajaib/.test(text))addAsset("crystal",root,3,-1);
+ if(/api unggun|berkemah|istirahat malam/.test(text))addAsset("campfire",root,-3,-2);
+ if(/rumah|desa|pulang|kampung/.test(text))addAsset("house",root,5,-5);
+ if(/mobil|kendaraan|perjalanan kota/.test(text))addAsset("car",root,4,3);
+ // Rotate the environment mood across the story while keeping the same theme palette.
+ const mood=index%5;
+ if(night||mood===3){preview3D.scene.background.set(mood===3?0x35445f:0x202b48);preview3D.scene.fog.color.copy(preview3D.scene.background);}
+ else if(mood===1){preview3D.scene.background.set(water?0x9acbd4:0xa9c6d2);preview3D.scene.fog.color.copy(preview3D.scene.background);}
+ else if(mood===2){preview3D.scene.background.set(0xd6a77f);preview3D.scene.fog.color.copy(preview3D.scene.background);}
  // Add a different readable environment around the characters in each scene.
  const path=new THREE.Mesh(new THREE.PlaneGeometry(3.2,18),mat(water?0x8caa9c:urban?0x4b5158:0x9a8b67));path.rotation.x=-Math.PI/2;path.rotation.z=.18;path.position.set(0,.012,0);root.add(path);
  for(let n=0;n<6;n++){const side=n%2?1:-1,z=-6+n*2.4;if(!urban&&!water)addAsset(n%3===0?"oak":"pine",root,side*5.6,z);else if(urban&&n%2===0)addAsset("house",root,side*6,z);}
