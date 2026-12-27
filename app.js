@@ -101,7 +101,7 @@ let sceneAmbience=[];
 function stopSceneAmbience(){sceneAmbience.forEach(n=>{try{n.stop?.();n.disconnect?.()}catch(e){}});sceneAmbience=[];}
 function startSceneAmbience(s){stopSceneAmbience();if(!$("sfxEnabled")?.checked)return;const a=audioContext();if(!a)return;const q=((s?.title||"")+" "+(s?.action||"")+" "+$("theme").value).toLowerCase(),buf=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.3;const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=buf;src.loop=true;f.type="lowpass";f.frequency.value=/air|angin|gunung|hutan|kabut/.test(q)?550:/sungai|pantai|laut|air/.test(q)?1100:360;g.gain.value=(+$("sfxVolume").value/100)*.06;src.connect(f);f.connect(g);g.connect(a.destination);src.start();sceneAmbience.push(src,f,g);if(/hutan|gunung|desa|pagi|kebun|sawah/.test(q)){for(let j=0;j<3;j++)tone(1700+j*190,a.currentTime+1+j*.5,.12,"sine",.02,220);}if(/malam|misteri|gelap|hantu/.test(q))tone(80,a.currentTime,.8,"sine",.025,-10);}
 
-function sfxForScene(s){let q=(s.title+" "+s.action).toLowerCase();if(/puncak|serang|jatuh|tabrak|ledak|konflik/.test(q))return "impact";if(/rahasia|petunjuk|ajaib|menemukan|misteri/.test(q))return "magic";if(/perjalanan|berjalan|pendakian|rintangan/.test(q))return "footsteps";if(/bahaya|tegang|ancaman|gelap/.test(q))return "suspense";if(/penutup|selesai|dampak/.test(q))return "chime";return "wind";}
+function sfxForScene(s){let q=(s.title+" "+s.action+" "+s.assets+" "+$("theme").value+" "+$("genre").value).toLowerCase();if(/kelas|sekolah|belajar|guru|murid|pelajaran|edukasi|sains|eksperimen|laboratorium/.test(q))return /eksperimen|laboratorium|teknologi/.test(q)?"chime":"bell";if(/halaman|buku|membaca|menulis|catatan/.test(q))return "page";if(/puncak|serang|jatuh|tabrak|ledak|konflik/.test(q))return "impact";if(/rahasia|petunjuk|ajaib|menemukan|misteri/.test(q))return "magic";if(/perjalanan|berjalan|pendakian|rintangan/.test(q))return "footsteps";if(/bahaya|tegang|ancaman|gelap/.test(q))return "suspense";if(/penutup|selesai|dampak/.test(q))return "chime";if(/hutan|burung|kebun|sawah|hewan|alam/.test(q))return "birds";if(/laut|pantai|ombak|sungai/.test(q))return "wind";return "chime";}
 function charDescription(){return characters.map(c=>c.name+" ("+c.role+"): "+c.look).join(". ");}
 $("generate").onclick=()=>{
  const theme=$("theme").value.trim();if(!theme)return alert("Isi tema, produk, atau ide utama.");
@@ -158,7 +158,7 @@ function sceneStartAt(index){let total=0;for(let i=0;i<index&&i<scenes.length;i+
 function sceneTotalDuration(){return scenes.reduce((sum,s)=>sum+Math.max(1,Number(s.seconds)||duration/Math.max(1,scenes.length)),0)||duration;}
 function sceneIndexAt(seconds){let elapsed=0;for(let i=0;i<scenes.length;i++){elapsed+=Math.max(1,Number(scenes[i].seconds)||duration/Math.max(1,scenes.length));if(seconds<elapsed)return i;}return Math.max(0,scenes.length-1);}
 function clockText(seconds){const n=Math.max(0,Math.floor(seconds));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
-function updateDialogueMonitor(index){const s=scenes[index];if(!s)return;const parsed=parseDialogue(s.dialogue||"");$("timelineSceneLabel").textContent="SCENE "+String(index+1).padStart(2,"0")+" / "+scenes.length;$("dialogueSpeaker").textContent=parsed.kind==="narrator"?"NARATOR":"DIALOG";$("timelineDialogue").textContent=parsed.text||"Belum ada dialog.";$("timelineAction").textContent=s.action||"";}
+function updateDialogueMonitor(index){const s=scenes[index];if(!s)return;const parsed=parseDialogue(s.dialogue||"");$("timelineSceneLabel").textContent="SCENE "+String(index+1).padStart(2,"0")+" / "+scenes.length;$("dialogueSpeaker").textContent=parsed.kind==="narrator"?"NARATOR":"DIALOG";$("timelineDialogue").textContent=parsed.text||"Belum ada dialog.";$("timelineAction").textContent=s.action||"";const who=$("subtitleSpeaker"),sub=$("subtitleText");if(who)who.textContent=parsed.kind==="narrator"?"NARATOR":"AKTOR";if(sub)sub.textContent=parsed.text||" ";}
 function renderDirectorTimeline(){const track=$("timelineTrack");if(!track)return;if(!scenes.length){track.innerHTML='<div class="timeline-empty">Generate cerita untuk membuat timeline.</div>';return;}const total=sceneTotalDuration();$("timelineSeek").max=total;$("timelineEnd").textContent=clockText(total);track.innerHTML=scenes.map((s,i)=>'<button type="button" class="timeline-segment '+(i===timelineSelectedScene?'active':'')+'" data-timeline-scene="'+i+'"><b>SC '+String(i+1).padStart(2,"0")+'</b><span>'+String(s.title||"Scene").replace(/[<>]/g,"")+'</span></button>').join("");track.querySelectorAll("[data-timeline-scene]").forEach(btn=>btn.addEventListener("click",()=>selectTimelineScene(Number(btn.dataset.timelineScene),true)));updateDialogueMonitor(Math.min(timelineSelectedScene,scenes.length-1));}
 function selectTimelineScene(index,preview){if(!scenes.length)return;timelineSelectedScene=Math.max(0,Math.min(scenes.length-1,index));const start=sceneStartAt(timelineSelectedScene);$("timelineSeek").value=start;$("timelineClock").textContent=clockText(start);renderDirectorTimeline();if(preview){stop();speechRun++;if("speechSynthesis"in window)speechSynthesis.cancel();goTab("render");setupPreview3D();makePreviewScene(timelineSelectedScene);renderPreview3D(start,timelineSelectedScene);speakSceneAt(timelineSelectedScene);$("timelineHint").textContent="Preview scene "+(timelineSelectedScene+1)+" · dialog dimulai.";}}
 $("timelineSeek")?.addEventListener("input",e=>{if(!scenes.length)return;const t=Number(e.target.value),idx=sceneIndexAt(t);timelineSelectedScene=idx;$("timelineClock").textContent=clockText(t);updateDialogueMonitor(idx);$("timelineTrack")?.querySelectorAll(".timeline-segment").forEach((el,i)=>el.classList.toggle("active",i===idx));stop();speechRun++;if("speechSynthesis"in window)speechSynthesis.cancel();goTab("render");setupPreview3D();makePreviewScene(idx);renderPreview3D(t,idx);$("timelineHint").textContent="Posisi "+clockText(t)+" · Scene "+(idx+1);});
@@ -237,10 +237,16 @@ function draw(t=0){
 }
 function stop(){if(raf)cancelAnimationFrame(raf);raf=null;if("speechSynthesis"in window)speechSynthesis.cancel();}
 let syncSpeechEnabled=true;
+let generatedSceneAudio=[],activeSceneAudio=null;
 function speakSceneAt(index){
+ const line=parseDialogue(scenes[index]?.dialogue||"");
+ if(activeSceneAudio){activeSceneAudio.pause();activeSceneAudio.currentTime=0;activeSceneAudio=null;}
+ if(generatedSceneAudio[index]){
+  if("speechSynthesis"in window)speechSynthesis.cancel();
+  activeSceneAudio=new Audio(generatedSceneAudio[index]);activeSceneAudio.play().catch(()=>{});return;
+ }
  if(!syncSpeechEnabled||!("speechSynthesis"in window))return;
- speechSynthesis.cancel();const line=parseDialogue(scenes[index]?.dialogue||"");
- if(!line.text)return;
+ speechSynthesis.cancel();if(!line.text)return;
  const utter=new SpeechSynthesisUtterance(line.text);const nv=chosenVoice("narratorVoice",null),av=chosenVoice("actorVoice",nv);
  utter.lang="id-ID";utter.voice=line.kind==="narrator"?nv:(av||nv);
  utter.rate=Number($("speechRate")?.value||.96);utter.pitch=line.kind==="narrator"?.94:1.04;
