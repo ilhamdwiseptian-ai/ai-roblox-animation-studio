@@ -958,7 +958,7 @@ function addTomatoEducationProps(root,mode){
 }
 /* Curated, rigged humanoid GLB library. All referenced packs are CC0 1.0. */
 const RIGGED_CHARACTER_CATALOG=[
- {id:"farmer",url:"https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/farmer_bento.glb",tags:/petani|peternak|kebun|ladang|sawah|pertanian|tomat|jagung|ternak|panen|farm|farmer/},
+ {id:"farmer",url:"https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/farmer_bento.glb",tags:/petani|peternak|kebun|ladang|sawah|pertanian|tomat|wortel|sayuran|benih|bibit|jagung|ternak|panen|farm|farmer/},
  {id:"mentor",url:"https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/mentor_zelia.glb",tags:/edukasi|sekolah|guru|murid|belajar|sains|laboratorium|eksperimen|sejarah|penjelasan/},
  {id:"worker",url:"https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/crowd_worker_man_light_blue_shirt.glb",tags:/pekerja|teknisi|konstruksi|pabrik|mekanik|perbaikan/},
  {id:"mechanic",url:"https://raw.githubusercontent.com/kayquer/low-poly-characters-rigged-animated/main/models/head_mechanic_dito.glb",tags:/mekanik|mesin|bengkel|mobil|balapan/},
