@@ -767,19 +767,41 @@ async function assetBytes(name,url){const db=await openAssetDB();if(db){const ol
 async function storyCatalog(){if(storyManifest){const e=$("renderCatalogState");if(e)e.textContent="Cache siap";return storyManifest;}assetStatus("Menghubungkan katalog aset 3D gratis…");const r=await fetch(STORY_ASSET_INDEX);if(!r.ok)throw Error("Katalog tidak tersedia");storyManifest=await r.json();const e=$("renderCatalogState");if(e)e.textContent="Siap";renderProgress(20,"Katalog aset siap","Katalog berhasil dibaca; memilih aset sesuai tema scene.");return storyManifest;}
 function assetWords(q){const t=q.toLowerCase(),w=[];const add=(...a)=>w.push(...a);if(/superhero|super hero|pahlawan|hero|superman|batman|spiderman|spider-man|iron man|avenger|penyelamat|penjahat|villain/.test(t))add("character","hero","superhero","villain","robot","armor","cape","mask","city","building","vehicle");if(/gunung|hutan|lawu|mendaki|alam|pohon/.test(t))add("tree","pine","rock","forest","mountain","camp","tent");if(/desa|rumah|kampung|pondok|pos/.test(t))add("house","cabin","hut","building","fence","sign");if(/kota|jalan|mobil|kendaraan/.test(t))add("car","vehicle","road","street","traffic");if(/sapi|kambing|ayam|domba|hewan|ternak|kandang/.test(t))add("animal","cow","sheep","chicken","goat","barn","farm");if(/peta|kompas|tas|ransel|bekal/.test(t))add("backpack","map","compass","bag","crate");if(/kastil|sihir|fantasi|naga|monster|ksatria/.test(t))add("castle","knight","monster","magic","fantasy");if(/pantai|laut|kapal|sungai|air/.test(t))add("boat","ship","palm","fish","beach");if(/sekolah|kelas|guru|murid/.test(t))add("school","desk","chair","book");if(/pasar|jualan|toko|produk/.test(t))add("shop","market","stall","table","box");if(/malam|hantu|seram|misteri|gelap/.test(t))add("grave","lantern","lamp","candle","ruin");return [...new Set(w.length?w:["tree","rock","house","crate","lamp","bench"])];}
 function selectStoryModels(rows,q){
- const words=assetWords(q),t=String(q).toLowerCase();
- const hero=/superhero|super hero|pahlawan|hero|superman|batman|spiderman|spider-man|iron man|avenger|penyelamat|penjahat|villain|robot raksasa/.test(t);
- const farm=/sapi|kambing|ayam|domba|ternak|peternak|kandang|panen/.test(t);
- const nature=/gunung|hutan|lawu|alam|pohon|pantai|laut|sungai/.test(t);
- const urban=/kota|jalan|mobil|gedung|sekolah|rumah sakit/.test(t);
- const cats=hero?["characters","sci-fi","vehicles","buildings","props"]:farm?["characters","nature","props","buildings"]:nature?["nature","characters","buildings","props"]:urban?["buildings","vehicles","characters","props","sci-fi"]:["characters","buildings","nature","props","vehicles","sci-fi"];
- const clean=rows.filter(m=>m.license==="CC0"&&m.src?.endsWith(".glb")&&cats.includes(m.category)&&!/(weapon|rifle|pistol|gun-)/i.test(m.name));
- const ranked=clean.map(m=>{const hay=(m.name+" "+m.pack+" "+m.category).toLowerCase();let score=words.reduce((n,w)=>n+(hay.includes(w)?5:0),0);if(hero){if(m.category==="characters")score+=12;if(m.category==="sci-fi")score+=7;if(/robot|mech|armor|armour|hero|villain|character|cyborg|drone/.test(hay))score+=9;}if(farm&&m.category==="nature")score+=8;if(nature&&m.category==="nature")score+=8;if(urban&&["buildings","vehicles"].includes(m.category))score+=7;return {m,score};});
+ const t=String(q||"").toLowerCase(),words=assetWords(t);
+ const rules=[
+  {re:/sapi|kambing|ayam|domba|ternak|peternak|kandang|panen|sawah|ladang|pertanian|farm/,terms:/cow|sheep|chicken|goat|pig|horse|duck|barn|fence|hay|trough|tractor|crop|farm|animal|field|windmill/},
+  {re:/gunung|mountain|lawu|mendaki|pendakian|puncak|kawah/,terms:/mountain|rock|pine|tree|tent|backpack|camp|cliff|volcano|trail/},
+  {re:/hutan|forest|rimba|satwa|dinosaurus|hewan liar/,terms:/forest|tree|pine|oak|bush|animal|deer|bear|bird|dinosaur|mushroom/},
+  {re:/kota|jalan|mobil|gedung|urban|apartemen|lalu lintas/,terms:/building|tower|car|bus|vehicle|street|traffic|shop|city|lamp/},
+  {re:/pantai|laut|samudra|kapal|pulau|ikan|bawah laut|nelayan/,terms:/boat|ship|fish|ocean|coral|beach|palm|island|water/},
+  {re:/sekolah|kelas|guru|murid|kampus|universitas|edukasi|belajar|sains|laboratorium|eksperimen/,terms:/school|classroom|desk|chair|book|student|teacher|lab|science|microscope|board/},
+  {re:/antariksa|planet|luar angkasa|roket|alien|astronaut|mars/,terms:/rocket|planet|space|alien|astronaut|satellite|ufo|moon/},
+  {re:/rumah sakit|dokter|medis|klinik|pasien/,terms:/hospital|doctor|medical|ambulance|clinic|bed|stethoscope/},
+  {re:/restoran|makanan|memasak|chef|kafe|bakery/,terms:/food|kitchen|chef|restaurant|table|plate|oven|cafe/},
+  {re:/sepak bola|basket|stadion|olahraga|balapan/,terms:/football|soccer|basketball|stadium|ball|racing|car|sport/}
+ ];
+ const active=rules.filter(r=>r.re.test(t));
+ const relevantTerms=active.map(r=>r.terms);
+ const hero=/superhero|pahlawan super|superman|batman|spiderman|iron man|avenger|villain|robot raksasa/.test(t);
+ const ranked=(rows||[]).filter(m=>m.license==="CC0"&&m.src?.endsWith(".glb")&&!/(weapon|rifle|pistol|gun-)/i.test(m.name))
+ .map(m=>{
+  const hay=(m.name+" "+m.pack+" "+m.category).toLowerCase();
+  let score=words.reduce((n,w)=>n+(hay.includes(w)?7:0),0);
+  for(const terms of relevantTerms)if(terms.test(hay))score+=12;
+  if(hero&&(/characters|sci-fi/.test(m.category)||/robot|mech|armor|hero|villain|character|cyborg/.test(hay)))score+=15;
+  if(/characters/.test(m.category)&&/karakter|tokoh|aktor|pemeran|hero|villain|guru|murid|dokter|petani|chef/.test(t))score+=4;
+  if(/nature/.test(m.category)&&/gunung|hutan|alam|pantai|laut|hewan|pertanian|sawah|ladang/.test(t))score+=3;
+  return {m,score};
+ }).filter(x=>x.score>=7);
  ranked.sort((a,b)=>b.score-a.score);
  const chosen=[],used=new Set();
- // Keep a varied set instead of repeating nearly identical packs.
- for(const item of ranked){const pack=item.m.pack||item.m.category;if(used.has(pack)&&chosen.length<5)continue;used.add(pack);chosen.push(item.m);if(chosen.length===10)break;}
- return chosen.length?chosen:ranked.slice(0,10).map(x=>x.m);
+ for(const item of ranked){
+  const pack=item.m.pack||item.m.category;
+  if(used.has(pack)&&chosen.length<6)continue;
+  used.add(pack);chosen.push(item.m);
+  if(chosen.length>=12)break;
+ }
+ return chosen;
 }
 async function loadStoryGLB(m){if(storyModels.has(m.name))return storyModels.get(m.name);const bytes=await assetBytes(m.name,STORY_ASSET_BASE+m.src);const gltf=await new Promise((ok,no)=>new THREE.GLTFLoader().parse(bytes,"",ok,no));storyModels.set(m.name,gltf.scene);return gltf.scene;}
 async function downloadStoryAssets(i){
