@@ -216,3 +216,55 @@ footer{padding:22px 0;color:#7182a0}
  .panel-heading h2,.panel>h2,.section-head h2{font-size:20px}
  #scene3dPreview{min-height:340px}
 }
+
+
+/* V6 SIMPLE CREATOR DASHBOARD */
+:root{--bg:#090d18;--surface:#111a2a;--surface-2:#17243a;--line:#293954;--accent:#8b7cf6}
+body{background:radial-gradient(ellipse at 50% -20%,#28335a 0%,#0b1120 42%,#080c15 100%);font-size:14px}
+header{height:58px;backdrop-filter:blur(16px);background:#080d19eF}
+main{max-width:1120px;padding:16px 14px 48px}
+.hero{min-height:0;padding:22px 22px;border-radius:18px;background:linear-gradient(115deg,#20264a,#142c42 65%,#12343b)}
+.hero h1{font-size:clamp(25px,5vw,36px);margin:5px 0}.hero p{font-size:12px}
+.hero-meta{display:none}
+.overview{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 12px}
+.overview-card{min-height:64px;padding:9px 10px;border-radius:11px}
+.overview-label{font-size:8px}.overview-card b{font-size:13px}.overview-card small{font-size:9px}
+.tabs{position:sticky;top:58px;z-index:9;display:flex;gap:4px;padding:5px;margin-bottom:9px;border-radius:13px;background:#0a1220f2;backdrop-filter:blur(14px)}
+.tab{flex:1;min-width:0;padding:10px 5px;font-size:11px;border-radius:9px}
+.panel{padding:16px;border-radius:15px;background:#111a2a;box-shadow:0 12px 30px #0003}
+.panel-heading{margin-bottom:9px;padding-bottom:8px}
+.panel-heading h2,.panel>h2{font-size:19px}
+.step-tag,.eyebrow{letter-spacing:.07em}
+label{margin:10px 0 5px;font-size:11px}
+input,textarea,select{padding:10px 11px;border-radius:10px;font-size:13px}
+textarea{min-height:76px}
+.primary,.secondary{padding:10px 12px;border-radius:10px;font-size:12px}
+.primary.full{margin:10px 0 3px;padding:13px;font-size:14px;font-weight:800}
+#generateSmart{display:none!important}
+#project>label[for="voiceWorkerUrl"],#project>label,#project input#voiceWorkerUrl,#project input#voiceWorkerUrl+p,#project #generateSmart{ }
+#voiceWorkerUrl,#voiceWorkerUrl+p{display:none!important}
+#project label:has(+ #voiceWorkerUrl){display:none!important}
+#project .reference-panel{margin-top:12px}
+#project .reference-panel>p,#project .reference-panel>label,#project .reference-panel>input,#project .reference-panel>.actions,#project .reference-panel>#referenceStatus,#project .reference-panel>#referenceSummary{display:none}
+#project .reference-title{cursor:pointer;font-size:11px;color:#aeb9d0}
+#project .reference-panel:focus-within>p,#project .reference-panel:focus-within>label,#project .reference-panel:focus-within>input,#project .reference-panel:focus-within>.actions{display:block}
+#scene3dPreview{min-height:300px;height:46vh;max-height:520px;border-radius:14px}
+#threeStage{border-radius:14px;overflow:hidden}
+.scene-card{padding:12px;border-radius:12px}
+.scene-card h3{font-size:13px}
+.asset-grid{gap:8px}
+.asset-category{padding:9px;border-radius:11px}
+.muted,.status{font-size:11px}
+.rig-panel{border-radius:13px}
+footer{font-size:9px}
+@media(max-width:600px){
+ header{height:54px;padding:0 13px}header small{font-size:8px}
+ main{padding:12px 10px 38px}
+ .hero{padding:18px 16px}.hero h1{font-size:26px}.hero p{font-size:11px}
+ .overview-card{padding:8px 7px;min-height:59px}.overview-card b{font-size:12px}.overview-card small{font-size:8px}
+ .tabs{top:54px}.tab{font-size:10px;padding:9px 3px}
+ .panel{padding:13px}
+ .two{grid-template-columns:1fr;gap:2px}
+ #scene3dPreview{height:390px;min-height:320px}
+ .actions{gap:6px}.actions button{flex:1}
+}
