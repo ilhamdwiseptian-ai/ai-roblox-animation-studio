@@ -779,3 +779,19 @@ $("play").onclick=()=>{
  };raf=requestAnimationFrame(frame);
 };
 $("stop").onclick=()=>{stop();stopSfx();stopSceneAmbience();if(preview3D.ready){makePreviewScene(0);renderPreview3D(0,0)}$("progressBar").style.width="0%";$("timeLabel").textContent="00:00 / "+fmt(duration)};
+
+
+// V5.1: The primary Create button uses Gemini when the Worker is configured.
+// This prevents the old fixed 20-beat sample script from being mistaken for AI output.
+(function(){
+ const primary=$("generate"),ai=$("generateSmart");
+ if(!primary||!ai)return;
+ primary.textContent="✨ Buat cerita AI yang unik";
+ primary.addEventListener("click",function(event){
+  const endpoint=$("voiceWorkerUrl")?.value.trim()||"";
+  if(/^https:\/\/.+workers\.dev\/?$/i.test(endpoint)){
+   event.preventDefault();event.stopImmediatePropagation();
+   ai.click();
+  }
+ },true);
+})();
