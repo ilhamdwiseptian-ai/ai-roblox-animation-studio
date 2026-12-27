@@ -94,6 +94,8 @@ function playSfx(kind){
  else if(kind==="birds"){tone(1700,t,.12,"sine",.045,450);tone(2100,t+.18,.14,"sine",.04,-500);tone(1850,t+.42,.12,"sine",.04,350);}
  else if(kind==="suspense"){tone(110,t,1.1,"triangle",.06,-18);tone(116,t+.35,.8,"sine",.04,-10);}
  else if(kind==="chime"){tone(880,t,.4,"sine",.07,220);tone(1320,t+.08,.5,"sine",.04,100);}
+ else if(kind==="bell"){tone(1046,t,.65,"sine",.09,-500);tone(1568,t+.04,.48,"sine",.045,-700);}
+ else if(kind==="page"){noise(t,.22,.1,2600);tone(420,t+.04,.12,"triangle",.025,-180);}
 }
 function stopSfx(){activeOsc.forEach(o=>{try{o.stop()}catch(e){}});activeOsc=[];}
 
