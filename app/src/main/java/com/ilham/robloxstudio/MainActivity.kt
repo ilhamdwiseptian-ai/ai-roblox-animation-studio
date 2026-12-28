@@ -130,7 +130,7 @@ class MainActivity : Activity() {
                     Jangan sertakan properti yang tidak berkaitan dengan tema.
                 """.trimIndent()
                 val generated = activeEngine.createConversation().use { conversation ->
-                    conversation.sendMessage(prompt).text
+                    conversation.sendMessage(prompt).toString()
                 }
                 val start = generated.indexOf('{')
                 val end = generated.lastIndexOf('}')
