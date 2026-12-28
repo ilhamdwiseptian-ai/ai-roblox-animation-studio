@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const KEY="autoShortsStudio.v1",LIMIT=2,$=id=>document.getElementById(id);
-const today=()=>new Date().toLocaleDateString("en-CA"),uid=()=>Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")},uid=()=>Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{days:{},queue:[]}}catch(e){return{days:{},queue:[]}}};
 let db=read(),busy=false;
