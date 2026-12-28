@@ -45,6 +45,18 @@ export default {
     try {
       const body = await request.json();
       if (body.mode === "reference") return await readReference(String(body.url || ""));
+      if (body.mode === "shorts-ideas") {
+        if (!env.GEMINI_API_KEY) return json({error:"Secret GEMINI_API_KEY belum dipasang di Worker."},500);
+        const date=String(body.date||new Date().toISOString().slice(0,10)).slice(0,20);
+        const avoid=Array.isArray(body.avoid)?body.avoid.slice(0,20).map(x=>String(x).slice(0,220)): [];
+        const prompt="Buat tepat 2 ide YouTube Shorts animasi 3D berbahasa Indonesia untuk tema utama AI, robotika, teknologi masa depan, dan hubungan manusia-AI. Tanggal produksi: "+date+". Kedua ide harus sangat berbeda satu sama lain dan tidak boleh mengulang ide/tema berikut: "+JSON.stringify(avoid)+". Gaya visual mixed: classic blocky Roblox, stylized cartoon, cinematic low-poly, dan cinematic 3D dapat dipadukan secara konsisten. Durasi masing-masing tepat 60 detik. Buat hook yang kuat untuk 3 detik pertama, konflik yang jelas, perkembangan, klimaks, dan ending. Hindari klaim faktual palsu, promosi produk, dan kekerasan grafis. Kembalikan JSON valid saja dengan format {\\"ideas\\":[{\\"title\\":\\"judul singkat\\",\\"theme\\":\\"premis cerita spesifik 1-2 kalimat\\",\\"genre\\":\\"genre\\",\\"hook\\":\\"hook 3 detik\\",\\"visual\\":\\"arah visual mixed 3D\\"},{\\"title\\":...}]}";
+        const api=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="+encodeURIComponent(env.GEMINI_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.85}})});
+        const result=await api.json();
+        if(!api.ok)return json({error:result.error?.message||"Gemini tidak dapat membuat ide."},api.status);
+        const raw=result.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
+        try{const parsed=JSON.parse(raw);if(!Array.isArray(parsed.ideas)||parsed.ideas.length<2)return json({error:"Gemini belum menghasilkan dua ide."},502);return json({ideas:parsed.ideas.slice(0,2),model:"gemini-3.5-flash-lite"});}
+        catch(e){return json({error:"Format ide AI tidak valid. Coba lagi."},502);}
+      }
       if (body.mode === "sfx-search") {
         const query=String(body.query||"").trim().slice(0,180);
         if(!query)return json({error:"Masukkan kata kunci efek suara."},400);
